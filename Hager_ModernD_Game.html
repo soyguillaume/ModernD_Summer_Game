@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ModernD Summer Festival of Mini-Games</title>
+<meta name="description" content="Hager Summer Festival of Mini-Games — a 12-game arcade adventure to master Microsoft 365 & Copilot." />
+<style>
+/* ============================================================
+   HAGER SUMMER FESTIVAL OF MINI-GAMES — ULTIMATE GAME EDITION
+   Single-file arcade platform · M365 & Copilot mastery
+   SECTIONS: TOKENS · LAYOUT · COMPONENTS · GAMES · ANIM
+   ============================================================ */
+
+/* ---------- TOKENS ---------- */
+:root{
+  --hager-blue:#003087;
+  --hager-blue-2:#0a4bb5;
+  --hager-orange:#FF6200;
+  --hager-orange-2:#ff8a3c;
+  --turquoise:#1fc8c8;
+  --aqua:#39d6e8;
+  --sky:#7fd4ff;
+  --seafoam:#a8f0e0;
+  --sun:#ffd23f;
+  --sun-2:#ffb800;
+  --coral:#ff7a59;
+  --sunset:#ff5e7e;
+  --sand:#fff6e6;
+  --gold:#f7c948;
+  --gold-2:#e0a106;
+  --ink:#0e2244;
+  --ink-soft:#33507e;
+  --white:#ffffff;
+  --glass:rgba(255,255,255,.70);
+  --glass-bd:rgba(255,255,255,.55);
+  --shadow:0 10px 30px rgba(0,48,135,.18);
+  --shadow-lg:0 20px 50px rgba(0,48,135,.28);
+  --shadow-orange:0 12px 28px rgba(255,98,0,.40);
+  --radius:18px;
+  --radius-lg:26px;
+  --font:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font);
+  color:var(--ink);
+  background:linear-gradient(180deg,#bdeaff 0%,#dff6ff 38%,#fff1dd 72%,#ffe3c4 100%);
+  overflow-x:hidden;
+  min-height:100vh;
+}
+body.reduced *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hager-orange);outline-offset:2px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* ---------- CANVAS LAYERS ---------- */
+#bgCanvas,#fxCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#fxCanvas{z-index:60}
+.app-shell{position:relative;z-index:2}
+
+/* ---------- LOADING ---------- */
+#loader{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 28%,#0a4bb5,#003087 72%);color:#fff;transition:opacity .8s var(--ease),visibility .8s}
+#loader.hidden{opacity:0;visibility:hidden}
+.load-sun{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#fff5c4,#ffd23f 50%,#FF6200);
+  box-shadow:0 0 60px #ffd23f,0 0 120px #ff620088;animation:sunPulse 2.2s var(--ease) infinite;position:relative}
+.load-sun::after{content:"";position:absolute;inset:-26px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent,#ffe78c55,transparent 25%,#ffe78c55 50%,transparent 75%,#ffe78c55);
+  animation:spin 8s linear infinite}
+@keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader h1{margin:26px 0 4px;font-size:clamp(22px,4vw,34px);letter-spacing:.5px;text-align:center;padding:0 16px}
+#loader .ltip{opacity:.85;font-size:14px;min-height:20px;text-align:center;padding:0 20px}
+.load-track{width:min(420px,72vw);height:10px;border-radius:20px;background:#ffffff2e;margin-top:22px;overflow:hidden}
+.load-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#ffd23f,#FF6200,#39d6e8);transition:width .25s}
+
+/* ---------- HEADER ---------- */
+header.topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:13px 18px;background:var(--glass);backdrop-filter:blur(14px);border-bottom:1px solid var(--glass-bd);
+  box-shadow:0 6px 22px rgba(0,48,135,.10);transition:padding .3s var(--ease)}
+header.topbar.shrink{padding:7px 18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--hager-blue);white-space:nowrap}
+.logo-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#003087,#FF6200);color:#fff;
+  display:grid;place-items:center;font-weight:900;letter-spacing:1px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.logo-mark::after{content:"";position:absolute;top:0;left:-60%;width:50%;height:100%;
+  background:linear-gradient(90deg,transparent,#ffffff66,transparent);animation:shine 3.2s var(--ease) infinite}
+@keyframes shine{0%{left:-60%}60%,100%{left:130%}}
+.logo b{font-size:15px;line-height:1}.logo small{display:block;font-size:10px;color:var(--ink-soft);font-weight:700;letter-spacing:.4px}
+.hdr-spacer{flex:1}
+.stat-pill{display:flex;align-items:center;gap:7px;background:#ffffffcc;border:1px solid #ffffff;border-radius:30px;
+  padding:6px 12px;font-weight:700;font-size:13px;box-shadow:var(--shadow);white-space:nowrap}
+.stat-pill .ic{width:20px;height:20px;display:grid;place-items:center;border-radius:50%;font-size:12px}
+.xp-ic{background:linear-gradient(135deg,#ffd23f,#FF6200)}
+.lv-ic{background:linear-gradient(135deg,#39d6e8,#1fc8c8);color:#fff}
+.col-ic{background:linear-gradient(135deg,#ff7a59,#ff5e7e);color:#fff}
+.lvl-bar{width:110px;height:8px;border-radius:10px;background:#dbe8ff;overflow:hidden}
+.lvl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#003087,#FF6200);transition:width .6s var(--ease)}
+.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid #ffffff;background:#ffffffcc;display:grid;place-items:center;
+  font-size:17px;box-shadow:var(--shadow);transition:transform .2s var(--ease),background .2s}
+.icon-btn:hover{transform:translateY(-2px) scale(1.05);background:#fff}
+
+/* settings dropdown */
+.menu-wrap{position:relative}
+.menu-pop{position:absolute;right:0;top:48px;width:250px;background:#fff;border-radius:16px;box-shadow:var(--shadow-lg);
+  padding:14px;display:none;flex-direction:column;gap:12px;z-index:90}
+.menu-pop.open{display:flex;animation:popIn .25s var(--ease)}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+.menu-pop label{font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.menu-pop input[type=range]{width:120px;accent-color:var(--hager-orange)}
+.switch{position:relative;width:44px;height:24px;border-radius:20px;background:#cfe0ff;transition:.2s;flex:none}
+.switch.on{background:var(--hager-orange)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s var(--ease)}
+.switch.on::after{left:23px}
+
+/* ---------- LAYOUT ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+section{margin:34px auto}
+.section-title{display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+.section-title h2{margin:0;font-size:clamp(20px,3vw,28px);color:var(--hager-blue)}
+.section-title .tag{font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#FF6200,#ff8a3c);padding:4px 10px;border-radius:20px}
+
+/* ---------- HERO ---------- */
+.hero{margin-top:22px;border-radius:var(--radius-lg);padding:30px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#003087 0%,#0a4bb5 42%,#FF6200 120%);color:#fff;box-shadow:var(--shadow-lg)}
+.hero::before{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;
+  background:radial-gradient(circle,#ffe78c,#ffd23f 58%,transparent 72%);filter:blur(2px);animation:floaty 6s var(--ease) infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(14px)}}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.4fr .9fr;gap:24px;align-items:center}
+.hero h1{margin:.1em 0;font-size:clamp(26px,5vw,44px);line-height:1.05;text-shadow:0 3px 16px rgba(0,0,0,.25)}
+.hero p.sub{font-size:16px;opacity:.95;max-width:46ch}
+.hero .quote{margin-top:14px;font-style:italic;opacity:.92;border-left:3px solid #ffd23f;padding-left:12px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.btn{border:0;border-radius:30px;padding:13px 22px;font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:9px;
+  transition:transform .18s var(--ease),box-shadow .18s;position:relative;overflow:hidden}
+.btn:hover{transform:translateY(-3px)}
+.btn-primary{background:linear-gradient(135deg,#FF6200,#ff8a3c);color:#fff;box-shadow:var(--shadow-orange)}
+.btn-sun{background:linear-gradient(135deg,#ffd23f,#ffb800);color:#5a3a00;box-shadow:0 12px 28px rgba(255,184,0,.45)}
+.btn-ghost{background:#ffffff22;color:#fff;border:1px solid #ffffff66;backdrop-filter:blur(6px)}
+.btn .ripple{position:absolute;border-radius:50%;background:#ffffff66;transform:scale(0);animation:rip .6s var(--ease)}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.hero-side{display:flex;flex-direction:column;gap:14px}
+.daily-card{background:#ffffff1f;border:1px solid #ffffff44;border-radius:18px;padding:16px;backdrop-filter:blur(8px)}
+.daily-card h4{margin:0 0 6px;font-size:13px;letter-spacing:.5px;text-transform:uppercase;opacity:.85}
+.daily-card p{margin:0;font-weight:700}
+.weather-chip{display:inline-flex;align-items:center;gap:8px;background:#ffffff26;border-radius:20px;padding:6px 12px;font-weight:700;font-size:13px}
+
+/* mascot */
+.mascot{position:relative;width:120px;height:120px;margin:0 auto;animation:floaty 4.5s var(--ease) infinite}
+.mascot svg{width:100%;height:100%;filter:drop-shadow(0 8px 16px rgba(0,0,0,.25))}
+.speech{position:relative;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px;font-weight:600;font-size:14px;
+  box-shadow:var(--shadow);max-width:240px;margin:6px auto 0}
+.speech::after{content:"";position:absolute;top:-9px;left:30px;border:9px solid transparent;border-bottom-color:#fff;border-top:0}
+
+/* ---------- PROFILE / CUSTOMIZATION ---------- */
+.profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.card{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-bd);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;position:relative;overflow:hidden;transition:transform .25s var(--ease),box-shadow .25s}
+.card.glow:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)}
+.card.glow::before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at var(--mx,50%) var(--my,0%),#ffffff66,transparent 40%);opacity:0;transition:opacity .3s}
+.card.glow:hover::before{opacity:1}
+.stat-big{font-size:30px;font-weight:900;color:var(--hager-blue);line-height:1}
+.stat-lbl{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px}
+.avatar-stage{display:flex;align-items:center;justify-content:center;height:90px;font-size:60px;position:relative;
+  background:radial-gradient(circle at 50% 70%,#fff3d6,#ffffff00 70%);border-radius:16px}
+.avatar-acc{position:absolute;font-size:30px}
+.acc-hat{top:6px;left:50%;transform:translateX(-50%)}
+.acc-glass{top:34px;left:50%;transform:translateX(-50%)}
+.opt-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.opt{min-width:44px;height:44px;padding:0 8px;border-radius:14px;border:2px solid transparent;background:#fff;display:grid;place-items:center;font-size:22px;
+  box-shadow:var(--shadow);transition:transform .2s}
+.opt:hover{transform:scale(1.1)}
+.opt.sel{border-color:var(--hager-orange);box-shadow:0 0 0 4px #ff620033}
+.opt.locked{filter:grayscale(1);opacity:.5;cursor:not-allowed}
+.opt small{font-size:9px;font-weight:800;color:var(--ink-soft)}
+.badge-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.badge{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:#e9f3ff;filter:grayscale(1);opacity:.45;transition:.3s}
+.badge.earned{filter:none;opacity:1;background:linear-gradient(135deg,#ffd23f,#FF6200);box-shadow:0 6px 14px rgba(255,98,0,.4)}
+.theme-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.theme-swatch{width:54px;height:40px;border-radius:12px;cursor:pointer;border:2px solid #fff;box-shadow:var(--shadow);position:relative;transition:transform .2s}
+.theme-swatch:hover{transform:translateY(-3px)}
+.theme-swatch.sel{outline:3px solid var(--hager-orange);outline-offset:2px}
+.theme-swatch.locked::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;background:#0e224488;border-radius:10px;font-size:16px}
+
+/* XP type bars */
+.xp-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:6px}
+.xp-type{background:#ffffffcc;border-radius:14px;padding:10px}
+.xp-type .t{font-size:12px;font-weight:800;display:flex;justify-content:space-between}
+.xp-type .bar{height:7px;border-radius:8px;background:#e3edff;margin-top:6px;overflow:hidden}
+.xp-type .bar i{display:block;height:100%;width:0;transition:width .8s var(--ease)}
+
+/* ---------- GAME HUB ---------- */
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.game-card{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-bd);border-radius:var(--radius-lg);
+  box-shadow:var(--shadow);overflow:hidden;position:relative;transition:transform .3s var(--ease),box-shadow .3s;cursor:pointer}
+.game-card:hover{transform:translateY(-8px) rotateX(2deg);box-shadow:var(--shadow-lg)}
+.game-card .top{padding:18px;color:#fff;position:relative;overflow:hidden}
+.game-card .top .gi{font-size:38px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.game-card .top h3{margin:8px 0 2px;font-size:18px}
+.game-card .top .cat{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;opacity:.9}
+.game-card .top::after{content:"";position:absolute;right:-40px;bottom:-40px;width:120px;height:120px;border-radius:50%;background:#ffffff22}
+.game-card .num{position:absolute;top:12px;right:14px;font-size:13px;font-weight:900;background:#ffffff2e;border-radius:10px;padding:3px 9px}
+.ribbon{position:absolute;top:14px;left:-34px;transform:rotate(-45deg);background:#27d07a;color:#fff;font-size:11px;font-weight:800;
+  padding:4px 40px;box-shadow:var(--shadow);display:none;z-index:2}
+.game-card.done .ribbon{display:block}
+.game-card .meta{padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.meta-row{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--ink-soft)}
+.chip{background:#eaf3ff;border-radius:20px;padding:4px 10px}
+.diff-1{color:#1a9e63}.diff-2{color:#c9890d}.diff-3{color:#d6453f}
+.prog{height:7px;border-radius:8px;background:#e3edff;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FF6200,#ffb800);transition:width .6s}
+.play-btn{align-self:flex-start;background:linear-gradient(135deg,#003087,#0a4bb5);color:#fff;border:0;border-radius:24px;
+  padding:9px 18px;font-weight:800;font-size:13px;display:inline-flex;gap:8px;align-items:center;box-shadow:var(--shadow)}
+
+/* theme accents per card */
+.g-runner .top{background:linear-gradient(135deg,#7a2ff7,#39d6e8)}
+.g-inbox .top{background:linear-gradient(135deg,#0a66c2,#1fc8c8)}
+.g-excel .top{background:linear-gradient(135deg,#1a7f4b,#a8f0e0)}
+.g-ppt .top{background:linear-gradient(135deg,#d24726,#ffb800)}
+.g-onedrive .top{background:linear-gradient(135deg,#0364b8,#7fd4ff)}
+.g-flow .top{background:linear-gradient(135deg,#0b6a9e,#1fc8c8)}
+.g-teams .top{background:linear-gradient(135deg,#5b5fc7,#ff7a59)}
+.g-memory .top{background:linear-gradient(135deg,#7a2ff7,#ff6200)}
+.g-sec .top{background:linear-gradient(135deg,#1f2a55,#ff5e7e)}
+.g-speed .top{background:linear-gradient(135deg,#ff7a59,#ffd23f)}
+.g-lab .top{background:linear-gradient(135deg,#00897b,#39d6e8)}
+.g-boss .top{background:linear-gradient(135deg,#1f2a55,#FF6200)}
+
+/* ---------- MODAL ---------- */
+.modal-bg{position:fixed;inset:0;z-index:120;background:rgba(8,24,56,.55);backdrop-filter:blur(6px);display:none;
+  align-items:flex-start;justify-content:center;padding:30px 14px;overflow-y:auto}
+.modal-bg.open{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:linear-gradient(180deg,#ffffff,#f3f9ff);width:min(880px,100%);border-radius:24px;box-shadow:var(--shadow-lg);
+  overflow:hidden;animation:slideUp .35s var(--ease)}
+@keyframes slideUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+.modal-head{padding:18px 22px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.modal-head h3{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
+.modal-body{padding:22px;max-height:74vh;overflow-y:auto}
+.x-btn{width:38px;height:38px;border-radius:50%;border:0;background:#ffffff33;color:#fff;font-size:20px;display:grid;place-items:center}
+.x-btn:hover{background:#ffffff55}
+
+/* generic game UI */
+.hud{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.hud .h{background:#eaf3ff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:13px;color:var(--hager-blue)}
+.hud .h b{color:var(--hager-orange)}
+.combo-pill{background:linear-gradient(135deg,#FF6200,#ffd23f);color:#fff;border-radius:14px;padding:8px 14px;font-weight:900;font-size:13px;box-shadow:var(--shadow-orange);transition:transform .15s}
+.combo-pop{transform:scale(1.25)}
+.stress{height:10px;border-radius:8px;background:#e3edff;overflow:hidden;flex:1;min-width:120px}
+.stress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#27d07a,#ffd23f,#ff5e7e);transition:width .3s}
+.gcanvas{width:100%;border-radius:16px;display:block;background:linear-gradient(180deg,#bdeaff,#dff6ff 60%,#ffe9c2);box-shadow:inset 0 0 0 1px #ffffff80,var(--shadow);touch-action:none}
+.game-intro{font-size:14px;color:var(--ink-soft);margin:0 0 12px}
+.game-over{text-align:center;padding:14px}
+.game-over .big{font-size:54px}
+.game-over h3{color:var(--hager-blue);margin:6px 0}
+
+/* quiz shared */
+.q-opts{display:grid;gap:10px;margin-top:12px}
+.q-opt{text-align:left;background:#fff;border:2px solid #e6eefc;border-radius:14px;padding:13px 16px;font-weight:700;font-size:14px;transition:.18s}
+.q-opt:hover{border-color:var(--hager-orange);transform:translateX(4px)}
+.q-opt.correct{background:#e3f9ee;border-color:#27d07a}
+.q-opt.wrong{background:#ffe8ec;border-color:#ff5e7e}
+.lesson{background:#fff8e6;border-left:4px solid var(--hager-orange);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
+
+/* prompt builder / tokens */
+.token-pool,.token-slot{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;padding:10px;border-radius:14px}
+.token-pool{background:#eef5ff;border:1px dashed #b9d2ff}
+.token-slot{background:#fff;border:2px dashed #ffb98a}
+.tok{background:linear-gradient(135deg,#7a2ff7,#39d6e8);color:#fff;border:0;border-radius:20px;padding:8px 13px;font-weight:700;font-size:13px;
+  box-shadow:var(--shadow);transition:transform .15s}
+.tok:hover{transform:translateY(-2px)}
+.tok.cat-role{background:linear-gradient(135deg,#003087,#0a4bb5)}
+.tok.cat-task{background:linear-gradient(135deg,#7a2ff7,#b06bff)}
+.tok.cat-context{background:linear-gradient(135deg,#1fc8c8,#39d6e8)}
+.tok.cat-format{background:linear-gradient(135deg,#FF6200,#ffb800);color:#3a2400}
+.tok.cat-noise{background:linear-gradient(135deg,#94a3b8,#cbd5e1);color:#1f2937}
+.meter{height:16px;border-radius:10px;background:#e3edff;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5e7e,#ffd23f,#27d07a);transition:width .5s var(--ease)}
+.prompt-preview{background:#0e2244;color:#dff;border-radius:14px;padding:14px;font-size:14px;line-height:1.5;margin-top:12px;min-height:48px}
+
+/* memory match */
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.mem-card{aspect-ratio:1;border-radius:14px;position:relative;cursor:pointer;transform-style:preserve-3d;transition:transform .4s var(--ease)}
+.mem-card.flip{transform:rotateY(180deg)}
+.mem-face{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;font-size:30px;backface-visibility:hidden;box-shadow:var(--shadow)}
+.mem-front{background:linear-gradient(135deg,#003087,#0a4bb5);color:#fff;font-size:24px}
+.mem-back{background:#fff;transform:rotateY(180deg);border:2px solid #ffd9b8}
+.mem-card.matched .mem-back{background:#e3f9ee;border-color:#27d07a;animation:matchPulse .5s}
+@keyframes matchPulse{0%{transform:rotateY(180deg) scale(1)}50%{transform:rotateY(180deg) scale(1.12)}100%{transform:rotateY(180deg) scale(1)}}
+
+/* flow / palette */
+.flow{display:flex;flex-direction:column;gap:6px;align-items:center}
+.flow-block{width:min(380px,92%);background:#fff;border:2px solid #d7e6ff;border-radius:14px;padding:12px;font-weight:700;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow)}
+.flow-arrow{font-size:18px;color:var(--hager-orange)}
+.flow-palette{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+
+/* toasts */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:150;display:flex;flex-direction:column;gap:10px;max-width:320px}
+.toast{background:#fff;border-radius:14px;box-shadow:var(--shadow-lg);padding:12px 14px;display:flex;gap:10px;align-items:center;
+  border-left:5px solid var(--hager-orange);animation:toastIn .4s var(--ease)}
+.toast.ach{border-color:var(--sun-2)}
+.toast .tic{font-size:24px}
+.toast b{display:block;font-size:14px}.toast span{font-size:12px;color:var(--ink-soft)}
+@keyframes toastIn{from{transform:translateX(120%)}to{transform:none}}
+
+/* diploma */
+.diploma-lock{text-align:center;padding:20px;background:#0e224410;border-radius:16px;border:2px dashed #b9d2ff}
+.name-input{width:min(360px,90%);border-radius:12px;border:2px solid #ffceb0;padding:12px 14px;font-family:var(--font);font-size:15px;font-weight:600;margin-top:6px}
+.cert-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+/* level-up + endgame overlay */
+#levelUp{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(8,24,56,.4);backdrop-filter:blur(4px)}
+#levelUp.open{display:flex}
+.lu-card{background:linear-gradient(135deg,#003087,#FF6200);color:#fff;border-radius:26px;padding:34px 40px;text-align:center;box-shadow:var(--shadow-lg);animation:slideUp .4s var(--ease)}
+.lu-card .lu-ic{font-size:64px;animation:floaty 2s var(--ease) infinite}
+.lu-card h2{margin:10px 0 4px;font-size:30px}
+.lu-card p{margin:0;opacity:.92}
+
+footer{padding:30px 18px 60px;text-align:center;color:var(--ink-soft);font-size:13px}
+
+@media(max-width:760px){
+  .hero-grid{grid-template-columns:1fr}
+  .lvl-bar{display:none}
+  .stat-pill.opt{display:none}
+  .mem-grid{gap:7px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== LOADING ===== -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="load-sun" aria-hidden="true"></div>
+  <h1>Hager Summer Festival of Mini-Games</h1>
+  <div class="ltip" id="loadTip">Warming up the summer sun…</div>
+  <div class="load-track"><div class="load-fill" id="loadFill"></div></div>
+</div>
+
+<!-- ===== BACKGROUND + FX ===== -->
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+<div class="app-shell">
+
+<!-- ===== HEADER ===== -->
+<header class="topbar" id="topbar">
+  <div class="logo">
+    <div class="logo-mark" aria-hidden="true">H</div>
+    <div><b>HAGER</b><small>ModernD Summer Festival</small></div>
+  </div>
+  <div class="hdr-spacer"></div>
+  <div class="stat-pill" title="Experience points">
+    <span class="ic xp-ic">⚡</span><span id="hdrXP">0</span> XP
+  </div>
+  <div class="stat-pill" title="Level">
+    <span class="ic lv-ic">★</span>Lv <span id="hdrLvl">1</span>
+    <span class="lvl-bar"><i id="hdrLvlBar"></i></span>
+  </div>
+  <div class="stat-pill opt" title="Shells collected">
+    <span class="ic col-ic">🐚</span><span id="hdrCol">0</span>
+  </div>
+  <button class="icon-btn" id="achBtn" title="Achievements" aria-label="Achievements">🏆</button>
+  <div class="menu-wrap">
+    <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings" aria-haspopup="true">⚙️</button>
+    <div class="menu-pop" id="setPop" role="menu">
+      <label>Sound effects <span class="switch on" id="sfxSwitch" role="switch" aria-checked="true" tabindex="0"></span></label>
+      <label>Music <span class="switch" id="musSwitch" role="switch" aria-checked="false" tabindex="0"></span></label>
+      <label>Volume <input type="range" id="volRange" min="0" max="100" value="60"></label>
+      <label>Reduced motion <span class="switch" id="motSwitch" role="switch" aria-checked="false" tabindex="0"></span></label>
+      <button class="btn btn-ghost" style="color:var(--hager-blue);border-color:#cfe0ff" id="resetBtn">Reset progress</button>
+    </div>
+  </div>
+  <button class="icon-btn" id="avatarBtn" title="Profile" aria-label="Profile">🏄</button>
+</header>
+
+<div class="wrap">
+
+<!-- ===== HERO ===== -->
+<section class="hero" aria-label="Welcome">
+  <div class="hero-grid">
+    <div>
+      <span class="weather-chip">☀️ <span id="weatherTxt">Sunny · 28°C · Perfect festival weather</span></span>
+      <h1>Welcome to the <span style="color:#ffd23f">ModernD Summer Festival</span>, <span id="heroName">Champion</span>!</h1>
+      <p class="sub">12 arcade mini-games. One mission: master Microsoft 365 &amp; Copilot through play. Earn XP, collect shells, unlock themes, and rise from <b>Summer Rookie</b> to <b>Hager Digital Champion</b>.</p>
+      <p class="quote" id="heroQuote">"The best way to predict the future is to automate it." 🌊</p>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="startBtn">🎮 Enter the Festival</button>
+        <button class="btn btn-sun" id="dailyBtn">🎯 Daily Challenge</button>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="mascot" id="mascot" aria-hidden="true"></div>
+      <div class="speech" id="speech">Hi, I'm <b>Sunny</b> ☀️ your AI festival guide. Pick a game booth below to start!</div>
+      <div class="daily-card">
+        <h4>🎯 Today's Challenge</h4>
+        <p id="dailyTxt">Loading challenge…</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PROFILE / CUSTOMIZATION ===== -->
+<section aria-label="Your profile">
+  <div class="section-title"><h2>🏄 Player Profile</h2><span class="tag" id="titleTag">Summer Rookie</span></div>
+  <div class="profile">
+    <div class="card glow">
+      <div class="stat-lbl">Your Beach Avatar</div>
+      <div class="avatar-stage" id="avatarStage"><span id="avatarBig">🏄</span></div>
+      <div class="opt-row" id="avatarRow"></div>
+    </div>
+    <div class="card glow">
+      <div class="stat-lbl">Beach Accessories</div>
+      <div class="opt-row" id="accRow"></div>
+      <div class="stat-lbl" style="margin-top:12px">Unlockable Themes</div>
+      <div class="theme-row" id="themeRow"></div>
+    </div>
+    <div class="card glow">
+      <div class="stat-big" id="pStreak">0</div><div class="stat-lbl">🔥 Day Streak</div>
+      <div class="stat-big" id="pModules" style="margin-top:10px">0/12</div><div class="stat-lbl">Games Completed</div>
+    </div>
+    <div class="card glow">
+      <div class="stat-lbl">Copilot Mastery</div>
+      <div class="stat-big" id="pMastery">0%</div>
+      <div class="prog" style="margin-top:8px"><i id="pMasteryBar"></i></div>
+      <div class="stat-lbl" style="margin-top:12px">Summer Badges</div>
+      <div class="badge-strip" id="badgeStrip"></div>
+    </div>
+    <div class="card glow" style="grid-column:1/-1">
+      <div class="stat-lbl">XP Breakdown</div>
+      <div class="xp-types" id="xpTypes"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== GAME HUB ===== -->
+<section aria-label="Game hub">
+  <div class="section-title"><h2>🏝️ Festival Game Booths</h2><span class="tag">12 mini-games</span></div>
+  <div class="hub" id="hub"></div>
+</section>
+
+<!-- ===== ANALYTICS ===== -->
+<section aria-label="Analytics">
+  <div class="section-title"><h2>📈 Your Learning Analytics</h2></div>
+  <div class="card">
+    <div class="charts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+      <div class="card" style="background:#ffffffcc"><h4 style="margin:0 0 10px;color:var(--hager-blue)">Skill Strengths</h4><canvas id="radar" width="240" height="200"></canvas></div>
+      <div class="card" style="background:#ffffffcc"><h4 style="margin:0 0 10px;color:var(--hager-blue)">Best Score by Game</h4><canvas id="bars" width="260" height="200"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DIPLOMA ===== -->
+<section aria-label="Diploma">
+  <div class="section-title"><h2>🎓 Your Diploma</h2><span class="tag">Final Reward</span></div>
+  <div class="card" id="diplomaCard">
+    <div id="diplomaLockView" class="diploma-lock">
+      <div style="font-size:48px">🔒</div>
+      <p style="font-weight:700;margin:8px 0 0">Complete more booths to unlock your official Hager Digital Champion diploma.</p>
+      <p style="margin:6px 0 0">Progress: <span id="certPct">0%</span> · Unlocks at 80% completion</p>
+    </div>
+    <div id="diplomaView" style="display:none">
+      <label style="font-weight:800;display:block;margin-bottom:4px">✍️ Enter your name for the diploma</label>
+      <input class="name-input" id="nameInput" type="text" maxlength="40" placeholder="Your full name" />
+      <div style="margin-top:14px">
+        <canvas id="certCanvas" width="960" height="660" style="width:100%;max-width:720px;border-radius:14px;box-shadow:var(--shadow);background:#fff"></canvas>
+      </div>
+      <div class="cert-actions">
+        <button class="btn btn-primary" id="certDownload">⬇️ Download PNG</button>
+        <button class="btn btn-ghost" style="color:var(--hager-blue);border-color:#cfe0ff" id="certPrint">🖨️ Print</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  🌞 ModernD Summer Festival of Mini-Games · A gamified Microsoft 365 &amp; Copilot learning adventure · Built for the Hager innovation showcase
+</footer>
+
+</div><!-- /app-shell -->
+
+<!-- ===== MODAL ===== -->
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head" id="modalHead">
+      <h3 id="modalTitle">Game</h3>
+      <button class="x-btn" id="modalClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ===== LEVEL UP ===== -->
+<div id="levelUp" role="alertdialog" aria-label="Level up">
+  <div class="lu-card">
+    <div class="lu-ic">🏆</div>
+    <h2 id="luTitle">Level Up!</h2>
+    <p id="luSub">You reached a new rank</p>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   HAGER SUMMER FESTIVAL — APP SCRIPT
+   Build order: CONFIG → STORAGE → AUDIO → PARTICLES → ANIM
+   → XP ENGINE → UI → GAME LIFECYCLE → GAMES → META → BOOT
+   ============================================================ */
+"use strict";
+
+/* ============================================================
+   ENGINES — CONFIG · STORAGE · AUDIO · PARTICLES · BG · XP · UI
+   ============================================================ */
+
+/* ---------- CONFIG ---------- */
+const CONFIG = {
+  levels:[
+    {xp:0,    title:"Summer Rookie",        icon:"🌱"},
+    {xp:120,  title:"Beach Explorer",       icon:"🏖️"},
+    {xp:300,  title:"Wave Rider",           icon:"🌊"},
+    {xp:540,  title:"Copilot Surfer",       icon:"🏄"},
+    {xp:850,  title:"Digital Adventurer",   icon:"🧭"},
+    {xp:1250, title:"AI Navigator",         icon:"🤖"},
+    {xp:1750, title:"Productivity Hero",    icon:"⚡"},
+    {xp:2400, title:"Hager Innovator",      icon:"💡"},
+    {xp:3200, title:"Summer Legend",        icon:"🌟"},
+    {xp:4200, title:"Hager Digital Champion",icon:"🏆"}
+  ],
+  avatars:[
+    {id:"surf",  e:"🏄", name:"Surfer"},
+    {id:"sun",   e:"😎", name:"Cool Cat"},
+    {id:"mer",   e:"🧜", name:"Merfolk"},
+    {id:"robot", e:"🤖", name:"AI Bot",  lockLvl:3},
+    {id:"star",  e:"🌟", name:"Star",    lockLvl:5},
+    {id:"champ", e:"🦸", name:"Hero",    lockLvl:7}
+  ],
+  accessories:[
+    {id:"none",  e:"",   name:"None"},
+    {id:"hat",   e:"👒", name:"Sun Hat"},
+    {id:"glass", e:"🕶️", name:"Shades"},
+    {id:"crown", e:"👑", name:"Crown",  lockLvl:6}
+  ],
+  themes:[
+    {id:"ocean", name:"Ocean",  sw:"linear-gradient(135deg,#003087,#39d6e8)"},
+    {id:"sunset",name:"Sunset", sw:"linear-gradient(135deg,#FF6200,#ff5e7e)", lockLvl:2},
+    {id:"tropic",name:"Tropic", sw:"linear-gradient(135deg,#1a7f4b,#a8f0e0)", lockLvl:4},
+    {id:"gold",  name:"Gold",   sw:"linear-gradient(135deg,#f7c948,#e0a106)", lockLvl:8}
+  ],
+  xpTypes:[
+    {id:"sun",  name:"Sun Points",     icon:"☀️", color:"linear-gradient(90deg,#ffd23f,#FF6200)"},
+    {id:"cop",  name:"Copilot Energy", icon:"🤖", color:"linear-gradient(90deg,#39d6e8,#1fc8c8)"},
+    {id:"prod", name:"Productivity XP",icon:"⚡", color:"linear-gradient(90deg,#003087,#0a4bb5)"}
+  ],
+  loadTips:[
+    "Warming up the summer sun…",
+    "Inflating the beach balls…",
+    "Teaching Copilot to surf…",
+    "Stacking shells on the shore…",
+    "Tuning the festival speakers…",
+    "Charging the productivity waves…"
+  ],
+  quotes:[
+    '"The best way to predict the future is to automate it." 🌊',
+    '"Great prompts make great Copilots." 🤖',
+    '"Ride the wave of productivity." 🏄',
+    '"Every shell collected is a skill mastered." 🐚',
+    '"Summer is for learning by playing." ☀️'
+  ]
+};
+
+/* ---------- STORAGE ---------- */
+const KEY="hager_sda_v2";
+const DEFAULT_STATE={
+  xp:0, level:1, collectibles:0, streak:1, lastDay:null,
+  xpTypes:{sun:0,cop:0,prod:0},
+  avatar:"surf", accessory:"none", theme:"ocean",
+  diplomaName:"",
+  modules:{}, achievements:[], dailyDone:null,
+  sfx:true, music:false, vol:60, reduced:false
+};
+let STATE=loadState();
+function loadState(){
+  let s={};
+  try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ s={}; }
+  const merged=Object.assign({},DEFAULT_STATE,s);
+  merged.xpTypes=Object.assign({},DEFAULT_STATE.xpTypes,s.xpTypes||{});
+  return merged;
+}
+function saveState(){ try{ localStorage.setItem(KEY,JSON.stringify(STATE)); }catch(e){} }
+function resetState(){
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  STATE=loadState(); location.reload();
+}
+
+/* ---------- AUDIO ---------- */
+const Audio2={
+  ctx:null, master:null, musicOsc:null, musicGain:null, musicTimer:null,
+  init(){
+    if(this.ctx) return;
+    try{
+      this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      this.master=this.ctx.createGain();
+      this.master.gain.value=(STATE.vol/100)*0.6;
+      this.master.connect(this.ctx.destination);
+    }catch(e){ this.ctx=null; }
+  },
+  setVol(v){ if(this.master) this.master.gain.value=(v/100)*0.6; },
+  tone(freq,dur,type="sine",vol=0.3,when=0){
+    if(!STATE.sfx||!this.ctx) return;
+    const t=this.ctx.currentTime+when;
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t+dur+0.02);
+  },
+  xp(){ this.tone(660,0.12,"triangle",0.25); this.tone(880,0.14,"triangle",0.2,0.06); },
+  click(){ this.tone(420,0.07,"square",0.18); },
+  hover(){ this.tone(540,0.05,"sine",0.08); },
+  good(){ this.tone(523,0.1,"triangle",0.25); this.tone(784,0.16,"triangle",0.2,0.08); },
+  bad(){ this.tone(180,0.22,"sawtooth",0.22); },
+  pop(){ this.tone(900,0.06,"sine",0.18); },
+  levelUp(){ [523,659,784,1047].forEach((f,i)=>this.tone(f,0.22,"triangle",0.25,i*0.1)); },
+  toggleMusic(on){
+    if(!this.ctx) this.init();
+    if(on){ this._loopMusic(); }
+    else { clearTimeout(this.musicTimer); this.musicTimer=null; }
+  },
+  _loopMusic(){
+    if(!STATE.music||!this.ctx) return;
+    const notes=[392,440,523,587,523,440,392,330];
+    notes.forEach((f,i)=>this.tone(f,0.4,"sine",0.06,i*0.42));
+    this.musicTimer=setTimeout(()=>this._loopMusic(),notes.length*420);
+  }
+};
+
+/* ---------- PARTICLES / FX ---------- */
+const fxCanvas=document.getElementById("fxCanvas");
+const fxCtx=fxCanvas.getContext("2d");
+let particles=[];
+function sizeCanvas(c){ const d=window.devicePixelRatio||1; c.width=innerWidth*d; c.height=innerHeight*d; c.getContext("2d").setTransform(d,0,0,d,0,0); }
+function burst(x,y,opts={}){
+  if(STATE.reduced) return;
+  const n=opts.count||18, colors=opts.colors||["#FF6200","#ffd23f","#39d6e8","#003087","#ff5e7e"];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, sp=(opts.speed||3)*(0.5+Math.random());
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,life:1,decay:0.012+Math.random()*0.02,
+      size:(opts.size||5)*(0.6+Math.random()),color:colors[i%colors.length],shape:opts.shape||"circle",grav:opts.grav??0.08});
+  }
+}
+function confetti(){
+  if(STATE.reduced) return;
+  for(let i=0;i<120;i++){
+    particles.push({x:Math.random()*innerWidth,y:-20-Math.random()*120,vx:(Math.random()-0.5)*2,vy:1+Math.random()*3,
+      life:1,decay:0.004+Math.random()*0.005,size:5+Math.random()*5,
+      color:["#FF6200","#ffd23f","#39d6e8","#003087","#ff5e7e","#27d07a"][i%6],shape:"rect",grav:0.04,spin:Math.random()*0.3});
+  }
+}
+function fireworks(){
+  if(STATE.reduced) return;
+  let shots=0;
+  const iv=setInterval(()=>{
+    burst(innerWidth*(0.2+Math.random()*0.6),innerHeight*(0.2+Math.random()*0.4),{count:40,speed:5,size:5,grav:0.06});
+    Audio2.pop();
+    if(++shots>7) clearInterval(iv);
+  },380);
+}
+function xpFly(x,y){
+  if(STATE.reduced) return;
+  particles.push({x,y,vx:0,vy:-1.4,life:1,decay:0.02,size:14,color:"#FF6200",shape:"text",text:"+XP",grav:0});
+}
+function drawStar(ctx,x,y,r,c){
+  ctx.fillStyle=c; ctx.beginPath();
+  for(let i=0;i<10;i++){ const ang=Math.PI/5*i, rad=i%2?r*0.5:r; ctx.lineTo(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad); }
+  ctx.closePath(); ctx.fill();
+}
+function fxLoop(){
+  fxCtx.clearRect(0,0,innerWidth,innerHeight);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=p.grav; p.life-=p.decay;
+    if(p.spin!=null) p.rot=(p.rot||0)+p.spin;
+    if(p.life<=0){ particles.splice(i,1); continue; }
+    fxCtx.globalAlpha=Math.max(0,p.life);
+    if(p.shape==="rect"){
+      fxCtx.save(); fxCtx.translate(p.x,p.y); fxCtx.rotate(p.rot||0);
+      fxCtx.fillStyle=p.color; fxCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6); fxCtx.restore();
+    } else if(p.shape==="star"){ drawStar(fxCtx,p.x,p.y,p.size,p.color); }
+    else if(p.shape==="text"){ fxCtx.fillStyle=p.color; fxCtx.font="800 16px "+getCSS("--font"); fxCtx.fillText(p.text,p.x,p.y); }
+    else { fxCtx.fillStyle=p.color; fxCtx.beginPath(); fxCtx.arc(p.x,p.y,p.size,0,Math.PI*2); fxCtx.fill(); }
+  }
+  fxCtx.globalAlpha=1;
+  requestAnimationFrame(fxLoop);
+}
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v)||"'Segoe UI',sans-serif"; }
+
+/* ---------- BACKGROUND ANIMATION ---------- */
+const bgCanvas=document.getElementById("bgCanvas");
+const bgCtx=bgCanvas.getContext("2d");
+let bubbles=[], birds=[];
+function timeOfDay(){ return Math.min(1,STATE.level/10); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function mix(a,b,t){ return [Math.round(lerp(a[0],b[0],t)),Math.round(lerp(a[1],b[1],t)),Math.round(lerp(a[2],b[2],t))]; }
+function rgb(c){ return `rgb(${c[0]},${c[1]},${c[2]})`; }
+function initBg(){
+  bubbles=[]; birds=[];
+  for(let i=0;i<26;i++) bubbles.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:2+Math.random()*5,sp:0.3+Math.random()*0.8});
+  for(let i=0;i<4;i++) birds.push({x:Math.random()*innerWidth,y:60+Math.random()*120,sp:0.4+Math.random()*0.6,ph:Math.random()*6});
+}
+function drawCloud(x,y,s){
+  bgCtx.fillStyle="rgba(255,255,255,.7)";
+  [[0,0,1],[s*0.6,-s*0.2,0.8],[s*1.1,0,0.9],[s*0.5,s*0.15,0.7]].forEach(c=>{
+    bgCtx.beginPath(); bgCtx.arc(x+c[0],y+c[1],s*0.5*c[2],0,Math.PI*2); bgCtx.fill();
+  });
+}
+function bgLoop(ts){
+  const t=timeOfDay(), w=innerWidth, h=innerHeight;
+  const top=mix([189,234,255],[120,150,230],t), mid=mix([223,246,255],[255,160,120],t*0.8);
+  const g=bgCtx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,rgb(top)); g.addColorStop(0.55,rgb(mid)); g.addColorStop(1,"#ffe3c4");
+  bgCtx.fillStyle=g; bgCtx.fillRect(0,0,w,h);
+  // sun
+  const sx=w*0.82, sy=h*0.2;
+  const sun=bgCtx.createRadialGradient(sx,sy,8,sx,sy,90);
+  sun.addColorStop(0,"#fff6c4"); sun.addColorStop(0.5,"#ffd23f"); sun.addColorStop(1,"rgba(255,98,0,0)");
+  bgCtx.fillStyle=sun; bgCtx.beginPath(); bgCtx.arc(sx,sy,90,0,Math.PI*2); bgCtx.fill();
+  bgCtx.fillStyle="#ffd23f"; bgCtx.beginPath(); bgCtx.arc(sx,sy,34,0,Math.PI*2); bgCtx.fill();
+  // clouds
+  if(!STATE.reduced){ drawCloud((ts*0.01)%(w+200)-100,h*0.16,60); drawCloud((ts*0.006+300)%(w+200)-100,h*0.28,44); }
+  // birds
+  birds.forEach(b=>{ b.x+=b.sp; if(b.x>w+20)b.x=-20; const fl=Math.sin(ts*0.005+b.ph)*4;
+    bgCtx.strokeStyle="rgba(20,40,80,.5)"; bgCtx.lineWidth=2; bgCtx.beginPath();
+    bgCtx.moveTo(b.x-7,b.y+fl); bgCtx.lineTo(b.x,b.y); bgCtx.lineTo(b.x+7,b.y+fl); bgCtx.stroke(); });
+  // ocean
+  const oceanY=h*0.62;
+  const og=bgCtx.createLinearGradient(0,oceanY,0,h);
+  og.addColorStop(0,"#39d6e8"); og.addColorStop(1,"#0a4bb5");
+  bgCtx.fillStyle=og; bgCtx.fillRect(0,oceanY,w,h-oceanY);
+  bgCtx.strokeStyle="rgba(255,255,255,.35)"; bgCtx.lineWidth=2;
+  for(let layer=0;layer<3;layer++){
+    bgCtx.beginPath();
+    for(let x=0;x<=w;x+=12){ const y=oceanY+18+layer*22+Math.sin(x*0.02+ts*0.002+layer)*6; x===0?bgCtx.moveTo(x,y):bgCtx.lineTo(x,y); }
+    bgCtx.stroke();
+  }
+  // bubbles
+  bubbles.forEach(bb=>{ bb.y-=bb.sp; if(bb.y<oceanY)bb.y=h; bgCtx.fillStyle="rgba(255,255,255,.4)";
+    bgCtx.beginPath(); bgCtx.arc(bb.x,bb.y,bb.r,0,Math.PI*2); bgCtx.fill(); });
+  // sand
+  bgCtx.fillStyle="#ffe3c4"; bgCtx.fillRect(0,h-22,w,22);
+  requestAnimationFrame(bgLoop);
+}
+
+/* ---------- XP ENGINE ---------- */
+function levelFor(xp){ let lv=1; for(let i=0;i<CONFIG.levels.length;i++){ if(xp>=CONFIG.levels[i].xp) lv=i+1; } return lv; }
+function levelInfo(){ return CONFIG.levels[STATE.level-1]; }
+function nextThreshold(){ return CONFIG.levels[STATE.level] ? CONFIG.levels[STATE.level].xp : CONFIG.levels[CONFIG.levels.length-1].xp; }
+function levelProgress(){
+  const cur=CONFIG.levels[STATE.level-1].xp, nxt=nextThreshold();
+  if(nxt<=cur) return 1;
+  return Math.max(0,Math.min(1,(STATE.xp-cur)/(nxt-cur)));
+}
+function addXP(amount,type,x,y){
+  STATE.xp+=amount;
+  if(type&&STATE.xpTypes[type]!=null) STATE.xpTypes[type]+=amount;
+  Audio2.xp();
+  if(x!=null) xpFly(x,y);
+  const newLv=levelFor(STATE.xp);
+  if(newLv>STATE.level){ STATE.level=newLv; onLevelUp(); }
+  saveState(); renderTopbar(); renderProfile();
+}
+function addCollectible(n=1){ STATE.collectibles+=n; saveState(); renderTopbar(); }
+function onLevelUp(){
+  Audio2.levelUp(); confetti();
+  const info=levelInfo();
+  document.getElementById("luTitle").textContent=info.icon+" "+info.title;
+  document.getElementById("luSub").textContent="You reached rank "+STATE.level+" of 10!";
+  const lu=document.getElementById("levelUp"); lu.classList.add("open");
+  setTimeout(()=>lu.classList.remove("open"),2600);
+  checkAchievements(); renderProfile();
+}
+
+/* ---------- TOAST ---------- */
+function toast(icon,title,sub,cls=""){
+  const wrap=document.getElementById("toasts");
+  const el=document.createElement("div");
+  el.className="toast "+cls;
+  el.innerHTML=`<div class="tic">${icon}</div><div><b>${title}</b><span>${sub||""}</span></div>`;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.transition="opacity .4s,transform .4s"; el.style.opacity="0"; el.style.transform="translateX(120%)"; setTimeout(()=>el.remove(),400); },3400);
+}
+
+/* ---------- MASCOT ---------- */
+function mascotSVG(){
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="sg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff6c4"/><stop offset="55%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#FF6200"/></radialGradient></defs>
+    <g>${Array.from({length:12}).map((_,i)=>{const a=i*30*Math.PI/180;const x1=60+Math.cos(a)*42,y1=60+Math.sin(a)*42,x2=60+Math.cos(a)*54,y2=60+Math.sin(a)*54;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffb800" stroke-width="5" stroke-linecap="round"/>`;}).join("")}</g>
+    <circle cx="60" cy="60" r="40" fill="url(#sg)"/>
+    <circle cx="48" cy="54" r="5" fill="#5a3a00"/><circle cx="72" cy="54" r="5" fill="#5a3a00"/>
+    <circle cx="44" cy="66" r="6" fill="#ff7a59" opacity=".6"/><circle cx="76" cy="66" r="6" fill="#ff7a59" opacity=".6"/>
+    <path d="M46 70 Q60 84 74 70" stroke="#5a3a00" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+const SUNNY_LINES=[
+  "Pick a game booth below to start! 🎮",
+  "Every shell you collect is a skill mastered. 🐚",
+  "Master Copilot prompts to ride the productivity wave! 🏄",
+  "Try the Boss Battle once you've leveled up! 🐲",
+  "Unlock new themes by leveling up. ✨",
+  "Complete 80% of booths to earn your diploma! 🎓"
+];
+function sunnySay(msg){ const s=document.getElementById("speech"); if(s) s.innerHTML=msg; }
+
+/* ---------- MODAL + GAME LIFECYCLE ---------- */
+let activeGame={ raf:null, cleanup:null,
+  stop(){
+    if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; }
+    if(typeof this.cleanup==="function"){ try{ this.cleanup(); }catch(e){} }
+    this.cleanup=null;
+  }
+};
+function openModal(title,gradient,iconHTML){
+  const bg=document.getElementById("modalBg");
+  document.getElementById("modalTitle").innerHTML=(iconHTML||"")+" "+title;
+  document.getElementById("modalHead").style.background=gradient||"linear-gradient(135deg,#003087,#0a4bb5)";
+  document.getElementById("modalBody").innerHTML="";
+  bg.classList.add("open"); Audio2.init();
+}
+function closeModal(){
+  activeGame.stop();
+  document.getElementById("modalBg").classList.remove("open");
+  document.getElementById("modalBody").innerHTML="";
+}
+
+/* ---------- FINISH MODULE ---------- */
+function finishModule(id,score,xp,xptype){
+  const m=mod(id);
+  m.done=true; m.best=Math.max(m.best||0,score||0); m.prog=1;
+  addXP(xp||0,xptype||"prod");
+  addCollectible(Math.max(1,Math.round((score||0)/100)));
+  completeDaily();
+  checkAchievements();
+  renderHub(); renderProfile(); drawAnalytics(); renderCert();
+  saveState();
+}
+function mod(id){ if(!STATE.modules[id]) STATE.modules[id]={done:false,best:0,prog:0}; return STATE.modules[id]; }
+function completedCount(){ return GAMES.filter(g=>STATE.modules[g.id]&&STATE.modules[g.id].done).length; }
+function completionPct(){ return Math.round(completedCount()/GAMES.length*100); }
+function completeDaily(){
+  const today=new Date().toDateString();
+  if(STATE.dailyDone!==today){ STATE.dailyDone=today; }
+}
+
+/* ============================================================
+   GAMES REGISTRY + GAMES 1–6
+   ============================================================ */
+const GAMES=[
+  {id:"runner",  cls:"g-runner",  icon:"🏃", name:"Copilot Prompt Runner", cat:"Prompting",   diff:2, dur:"~2 min", reward:120, grad:"linear-gradient(135deg,#7a2ff7,#39d6e8)", build:buildRunner},
+  {id:"inbox",   cls:"g-inbox",   icon:"📥", name:"Outlook Inbox Panic",    cat:"Outlook",     diff:2, dur:"~2 min", reward:120, grad:"linear-gradient(135deg,#0a66c2,#1fc8c8)", build:buildInbox},
+  {id:"excel",   cls:"g-excel",   icon:"🏐", name:"Excel Beach Volleyball", cat:"Excel",       diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#1a7f4b,#a8f0e0)", build:buildExcel},
+  {id:"ppt",     cls:"g-ppt",     icon:"🎨", name:"PowerPoint Slide Rush",  cat:"PowerPoint",  diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#d24726,#ffb800)", build:buildPpt},
+  {id:"onedrive",cls:"g-onedrive",icon:"🗂️", name:"OneDrive Treasure Hunt", cat:"OneDrive",    diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#0364b8,#7fd4ff)", build:buildOneDrive},
+  {id:"flow",    cls:"g-flow",    icon:"⚙️", name:"Power Automate Flow Racer",cat:"Automation",diff:3, dur:"~2 min", reward:140, grad:"linear-gradient(135deg,#0b6a9e,#1fc8c8)", build:buildFlow},
+  {id:"teams",   cls:"g-teams",   icon:"💬", name:"Teams Meeting Chaos",    cat:"Teams",       diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#5b5fc7,#ff7a59)", build:buildTeams},
+  {id:"memory",  cls:"g-memory",  icon:"🃏", name:"Copilot Memory Match",   cat:"Copilot",     diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#7a2ff7,#ff6200)", build:buildMemory},
+  {id:"sec",     cls:"g-sec",     icon:"🛡️", name:"Security Surf Defense",  cat:"Security",    diff:3, dur:"~3 min", reward:150, grad:"linear-gradient(135deg,#1f2a55,#ff5e7e)", build:buildSecurity},
+  {id:"speed",   cls:"g-speed",   icon:"⚡", name:"M365 Speed Quiz Arcade", cat:"M365",        diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#ff7a59,#ffd23f)", build:buildSpeed},
+  {id:"lab",     cls:"g-lab",     icon:"🧪", name:"AI Prompt Lab",          cat:"Prompting",   diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#00897b,#39d6e8)", build:buildLab},
+  {id:"boss",    cls:"g-boss",    icon:"🐲", name:"Summer Digital Boss Battle",cat:"Final",    diff:3, dur:"~3 min", reward:200, grad:"linear-gradient(135deg,#1f2a55,#FF6200)", build:buildBoss}
+];
+function gameById(id){ return GAMES.find(g=>g.id===id); }
+function launch(id){
+  const g=gameById(id); if(!g) return;
+  Audio2.init(); Audio2.click();
+  openModal(g.name,g.grad,g.icon);
+  g.build(document.getElementById("modalBody"),g);
+}
+
+/* ---------- SHARED HELPERS ---------- */
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function gameOverScreen(host,g,score,xpType,lesson){
+  const xp=Math.round(g.reward*Math.min(1.5,Math.max(0.4,score/100)));
+  const ov=el("div","game-over");
+  const stars=score>=150?"⭐⭐⭐":score>=80?"⭐⭐":"⭐";
+  ov.innerHTML=`<div class="big">${score>=80?"🏆":"🌊"}</div>
+    <h3>${score>=80?"Booth Complete!":"Nice try!"}</h3>
+    <div style="font-size:22px;margin:4px 0">${stars}</div>
+    <p style="font-weight:800;font-size:18px">Score: ${score} · +${xp} XP</p>
+    ${lesson?`<div class="lesson" style="text-align:left">💡 ${lesson}</div>`:""}
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="goReplay">🔁 Play Again</button>
+      <button class="btn btn-ghost" style="color:var(--hager-blue);border-color:#cfe0ff" id="goClose">✓ Done</button>
+    </div>`;
+  host.innerHTML=""; host.appendChild(ov);
+  finishModule(g.id,score,xp,xpType);
+  if(score>=80){ confetti(); toast("🏆","Booth Complete!",g.name+" · +"+xp+" XP","ach"); }
+  ov.querySelector("#goReplay").onclick=()=>{ Audio2.click(); host.innerHTML=""; g.build(host,g); };
+  ov.querySelector("#goClose").onclick=()=>closeModal();
+}
+function hud(items){
+  const h=el("div","hud");
+  h.innerHTML=items.map(it=>`<div class="h">${it}</div>`).join("");
+  return h;
+}
+
+/* ---------- QUIZ ENGINE (shared) ---------- */
+function runQuiz(host,cfg){
+  // cfg:{questions:[{q,opts:[],a:idx,why}], xpType, reward(via g handled outside), onDone(score)}
+  const qs=shuffle(cfg.questions).slice(0,cfg.count||cfg.questions.length);
+  let i=0, score=0, streak=0;
+  const wrap=el("div");
+  host.appendChild(wrap);
+  function render(){
+    if(i>=qs.length){ cfg.onDone(score); return; }
+    const q=qs[i];
+    wrap.innerHTML=`<div class="hud"><div class="h">Q <b>${i+1}/${qs.length}</b></div><div class="h">Score <b>${score}</b></div><div class="h">Streak <b>${streak}🔥</b></div></div>
+      <p class="game-intro" style="font-size:16px;color:var(--ink);font-weight:700">${q.q}</p>
+      <div class="q-opts"></div>`;
+    const opts=wrap.querySelector(".q-opts");
+    shuffle(q.opts.map((o,idx)=>({o,idx}))).forEach(({o,idx})=>{
+      const b=el("button","q-opt",o);
+      b.onclick=()=>{
+        [...opts.children].forEach(c=>c.style.pointerEvents="none");
+        if(idx===q.a){ b.classList.add("correct"); score+=Math.round(20+streak*5); streak++; Audio2.good();
+          burst(innerWidth/2,innerHeight/2,{count:14,speed:3}); }
+        else { b.classList.add("wrong"); streak=0; Audio2.bad();
+          [...opts.children].forEach(c=>{ if(c.textContent===q.opts[q.a]) c.classList.add("correct"); }); }
+        const why=el("div","lesson","💡 "+q.why);
+        wrap.appendChild(why);
+        setTimeout(()=>{ i++; render(); },1300);
+      };
+      opts.appendChild(b);
+    });
+  }
+  render();
+}
+
+/* ============================================================
+   GAME 1 — COPILOT PROMPT RUNNER (canvas side-scroller)
+   ============================================================ */
+function buildRunner(host,g){
+  host.innerHTML=`<p class="game-intro">🏃 Auto-run the beach! <b>Tap / Space / ↑</b> to jump. Grab ✨ good-prompt gems, dodge 🪨 vague-prompt rocks. Build combos!</p>`;
+  const H=hud(["Score <b id='rScore'>0</b>","Combo <b id='rCombo'>x1</b>","Lives <b id='rLives'>3</b>"]);
+  host.appendChild(H);
+  const cv=el("canvas","gcanvas"); cv.width=720; cv.height=320; cv.style.maxWidth="720px"; host.appendChild(cv);
+  const ctx=cv.getContext("2d");
+  const W=cv.width, Hh=cv.height, ground=Hh-50;
+  let player={x:90,y:ground,vy:0,r:18,jump:false};
+  let obstacles=[], gems=[], score=0, combo=1, lives=3, spd=4, t=0, running=true, frame=0;
+  const gemWords=["Be specific","Add context","Set the role","Give examples","Define format"];
+  const badWords=["do stuff","make it good","fix this","idk","help"];
+  function jump(){ if(player.y>=ground){ player.vy=-12; Audio2.pop(); } }
+  function key(e){ if(e.code==="Space"||e.code==="ArrowUp"){ e.preventDefault(); jump(); } }
+  function tap(){ jump(); }
+  document.addEventListener("keydown",key);
+  cv.addEventListener("pointerdown",tap);
+  function spawn(){
+    if(frame%70===0) obstacles.push({x:W+20,y:ground,w:26,h:34,word:badWords[Math.random()*badWords.length|0]});
+    if(frame%50===0) gems.push({x:W+20,y:ground-60-Math.random()*90,r:14,word:gemWords[Math.random()*gemWords.length|0],got:false});
+  }
+  function end(){
+    running=false; activeGame.stop();
+    gameOverScreen(host,g,score,"cop","A strong Copilot prompt names the ROLE, gives CONTEXT, states the TASK, and defines the FORMAT. Vague prompts get vague answers!");
+  }
+  function loop(){
+    if(!running) return;
+    frame++; t+=0.02; spd=4+score/400;
+    ctx.clearRect(0,0,W,Hh);
+    // sky + sand
+    const sky=ctx.createLinearGradient(0,0,0,Hh); sky.addColorStop(0,"#bdeaff"); sky.addColorStop(1,"#dff6ff");
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,Hh);
+    ctx.fillStyle="#ffe3c4"; ctx.fillRect(0,ground+18,W,Hh-ground);
+    ctx.fillStyle="#ffd9a8"; for(let x=(t*40)%40-40;x<W;x+=40){ ctx.fillRect(x,ground+18,18,4); }
+    // sun
+    ctx.fillStyle="#ffd23f"; ctx.beginPath(); ctx.arc(W-60,54,26,0,Math.PI*2); ctx.fill();
+    spawn();
+    // physics
+    player.vy+=0.7; player.y+=player.vy; if(player.y>ground){ player.y=ground; player.vy=0; }
+    // player (surfer)
+    ctx.font="30px serif"; ctx.textAlign="center"; ctx.fillText("🏄",player.x,player.y+6);
+    // gems
+    gems.forEach(gm=>{ gm.x-=spd;
+      ctx.font="22px serif"; ctx.fillText("✨",gm.x,gm.y);
+      ctx.fillStyle="#0e2244"; ctx.font="700 10px sans-serif"; ctx.fillText(gm.word,gm.x,gm.y-18);
+      if(!gm.got&&Math.abs(gm.x-player.x)<24&&Math.abs(gm.y-player.y)<30){
+        gm.got=true; score+=10*combo; combo=Math.min(9,combo+1); Audio2.good();
+        burst((gm.x/W)*innerWidth,140,{count:8,speed:2});
+      }
+    });
+    gems=gems.filter(gm=>gm.x>-30&&!gm.got);
+    // obstacles
+    obstacles.forEach(ob=>{ ob.x-=spd;
+      ctx.font="26px serif"; ctx.fillText("🪨",ob.x,ground+4);
+      ctx.fillStyle="#d6453f"; ctx.font="700 10px sans-serif"; ctx.fillText(ob.word,ob.x,ground+24);
+      if(!ob.hit&&Math.abs(ob.x-player.x)<24&&player.y>ground-26){
+        ob.hit=true; lives--; combo=1; Audio2.bad();
+        burst((ob.x/W)*innerWidth,innerHeight*0.5,{count:12,colors:["#ff5e7e","#d6453f"]});
+        if(lives<=0){ updateHud(); return end(); }
+      }
+    });
+    obstacles=obstacles.filter(ob=>ob.x>-30);
+    updateHud();
+    activeGame.raf=requestAnimationFrame(loop);
+  }
+  function updateHud(){
+    document.getElementById("rScore").textContent=score;
+    document.getElementById("rCombo").textContent="x"+combo;
+    document.getElementById("rLives").textContent="❤️".repeat(Math.max(0,lives));
+  }
+  activeGame.cleanup=()=>{ running=false; document.removeEventListener("keydown",key); };
+  activeGame.raf=requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   GAME 2 — OUTLOOK INBOX PANIC (canvas falling-emails)
+   ============================================================ */
+function buildInbox(host,g){
+  host.innerHTML=`<p class="game-intro">📥 Emails are flooding in! Sort the <b>lowest</b> email: click <b>Keep</b>, <b>Phishing</b>, or <b>Urgent</b>. Mistakes raise your stress — keep it cool!</p>`;
+  const H=hud(["Sorted <b id='iScore'>0</b>","Combo <b id='iCombo'>x1</b>"]);
+  host.appendChild(H);
+  const stressWrap=el("div"); stressWrap.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:10px";
+  stressWrap.innerHTML=`<span style="font-weight:800;font-size:13px">😌 Stress</span><div class="stress"><i id="iStress"></i></div>`;
+  host.appendChild(stressWrap);
+  const cv=el("canvas","gcanvas"); cv.width=720; cv.height=300; cv.style.maxWidth="720px"; host.appendChild(cv);
+  const ctx=cv.getContext("2d");
+  const btns=el("div"); btns.style.cssText="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center";
+  btns.innerHTML=`<button class="btn btn-ghost" data-act="keep" style="color:#0a66c2;border-color:#9fd0ff">📨 Keep</button>
+    <button class="btn btn-ghost" data-act="phish" style="color:#d6453f;border-color:#ffb0b0">⚠️ Phishing</button>
+    <button class="btn btn-ghost" data-act="urgent" style="color:#FF6200;border-color:#ffc89a">🔥 Urgent</button>`;
+  host.appendChild(btns);
+  const W=cv.width,Hh=cv.height;
+  const pool=[
+    {t:"Team lunch Friday?",act:"keep"},{t:"Newsletter: Summer tips",act:"keep"},
+    {t:"Re: Project notes",act:"keep"},{t:"You WON a free iPhone!!!",act:"phish"},
+    {t:"Verify password NOW link",act:"phish"},{t:"Urgent: wire transfer today",act:"phish"},
+    {t:"CEO: report due in 1hr",act:"urgent"},{t:"Client outage — call me",act:"urgent"},
+    {t:"Deadline moved to today",act:"urgent"},{t:"Lunch menu update",act:"keep"}
+  ];
+  let emails=[], score=0, combo=1, stress=0, running=true, frame=0, spawnRate=90;
+  function spawn(){ const p=pool[Math.random()*pool.length|0]; emails.push({x:60+Math.random()*(W-200),y:-40,t:p.t,act:p.act,spd:0.7+score*0.01}); }
+  function lowest(){ let lo=null; emails.forEach(e=>{ if(!lo||e.y>lo.y) lo=e; }); return lo; }
+  function colorFor(a){ return a==="phish"?"#ffe1e1":a==="urgent"?"#ffe9d6":"#e6f1ff"; }
+  function act(a){
+    const e=lowest(); if(!e) return;
+    if(e.act===a){ score++; combo=Math.min(9,combo+1); Audio2.good(); burst(e.x/W*innerWidth,e.y/Hh*innerHeight*0.6+120,{count:10,speed:2}); stress=Math.max(0,stress-4); }
+    else { combo=1; stress+=16; Audio2.bad(); }
+    emails=emails.filter(x=>x!==e); updateHud();
+    if(stress>=100) end();
+  }
+  btns.querySelectorAll("button").forEach(b=>b.onclick=()=>act(b.dataset.act));
+  function key(e){ if(e.key==="1")act("keep"); if(e.key==="2")act("phish"); if(e.key==="3")act("urgent"); }
+  document.addEventListener("keydown",key);
+  function end(){ running=false; activeGame.stop();
+    gameOverScreen(host,g,score*12,"prod","Triage fast: delete obvious phishing (urgent threats, weird links, too-good offers), flag real urgent items from leaders/clients, and keep the rest. Outlook rules & Focused Inbox automate this!"); }
+  function loop(){
+    if(!running) return; frame++;
+    if(frame%Math.max(40,spawnRate-score*2)===0) spawn();
+    ctx.clearRect(0,0,W,Hh);
+    ctx.fillStyle="#f3f9ff"; ctx.fillRect(0,0,W,Hh);
+    const lo=lowest();
+    emails.forEach(e=>{ e.y+=e.spd*1.6;
+      ctx.fillStyle=colorFor(e.act); ctx.strokeStyle=e===lo?"#FF6200":"#cdddf2"; ctx.lineWidth=e===lo?3:1.5;
+      roundRect(ctx,e.x-90,e.y,180,46,10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#0e2244"; ctx.font="700 12px sans-serif"; ctx.textAlign="left";
+      ctx.fillText("✉️ "+e.t.slice(0,22),e.x-80,e.y+27);
+      if(e.y>Hh-46){ e._gone=true; }
+    });
+    const gone=emails.filter(e=>e._gone);
+    if(gone.length){ stress+=gone.length*14; combo=1; Audio2.bad(); emails=emails.filter(e=>!e._gone); if(stress>=100){ updateHud(); return end(); } }
+    updateHud();
+    activeGame.raf=requestAnimationFrame(loop);
+  }
+  function updateHud(){
+    document.getElementById("iScore").textContent=score;
+    document.getElementById("iCombo").textContent="x"+combo;
+    document.getElementById("iStress").style.width=Math.min(100,stress)+"%";
+  }
+  activeGame.cleanup=()=>{ running=false; document.removeEventListener("keydown",key); };
+  activeGame.raf=requestAnimationFrame(loop);
+}
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* ============================================================
+   GAME 3 — EXCEL BEACH VOLLEYBALL (physics + quiz rally)
+   ============================================================ */
+function buildExcel(host,g){
+  host.innerHTML=`<p class="game-intro">🏐 Rally on the beach! Answer each Excel question to <b>spike the ball back</b> over the net. Miss and the other team scores. First to win the rally!</p>`;
+  const H=hud(["You <b id='eYou'>0</b>","Rival <b id='eRival'>0</b>","Rally <b id='eRally'>0</b>"]);
+  host.appendChild(H);
+  const cv=el("canvas","gcanvas"); cv.width=720; cv.height=240; cv.style.maxWidth="720px"; host.appendChild(cv);
+  const ctx=cv.getContext("2d");
+  const qWrap=el("div"); qWrap.style.marginTop="12px"; host.appendChild(qWrap);
+  const W=cv.width,Hh=cv.height;
+  const Q=[
+    {q:"Sum sales only where Region = 'West'?",opts:["=SUMIF(R,\"West\",S)","=SUM(S)","=COUNT(S)","=AVERAGE(S)"],a:0,why:"SUMIF adds values that meet one condition."},
+    {q:"Look up a price by product ID (modern function)?",opts:["=XLOOKUP(id,ids,prices)","=SUM()","=LEN()","=TODAY()"],a:0,why:"XLOOKUP is the flexible modern replacement for VLOOKUP."},
+    {q:"Best tool to summarize 10k rows by category?",opts:["PivotTable","Merge cells","Bold text","Freeze panes"],a:0,why:"PivotTables aggregate large data fast."},
+    {q:"Sum with MULTIPLE conditions?",opts:["=SUMIFS(...)","=SUMIF(...)","=IF(...)","=SUM(...)"],a:0,why:"SUMIFS handles many criteria at once."},
+    {q:"Remove duplicate rows quickly?",opts:["Data ▸ Remove Duplicates","Paste special","Wrap text","AutoSum"],a:0,why:"Data ▸ Remove Duplicates cleans lists instantly."},
+    {q:"Count cells that match a condition?",opts:["=COUNTIF(...)","=COUNT(...)","=SUM(...)","=MAX(...)"],a:0,why:"COUNTIF counts by criteria."}
+  ];
+  let you=0,rival=0,rally=0,qi=0;
+  let ball={x:W*0.25,y:120,vx:0,vy:0,fly:false,target:0}, anim=true;
+  function loop(){
+    if(!anim) return;
+    ctx.clearRect(0,0,W,Hh);
+    const sky=ctx.createLinearGradient(0,0,0,Hh); sky.addColorStop(0,"#bdeaff"); sky.addColorStop(1,"#ffe9c2");
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,Hh);
+    ctx.fillStyle="#ffe3c4"; ctx.fillRect(0,Hh-30,W,30);
+    // net
+    ctx.fillStyle="#0e2244"; ctx.fillRect(W/2-2,90,4,Hh-120);
+    ctx.strokeStyle="#fff"; for(let y=92;y<Hh-30;y+=10){ ctx.strokeRect(W/2-12,y,24,8); }
+    // players
+    ctx.font="34px serif"; ctx.textAlign="center";
+    ctx.fillText("🏄",W*0.16,Hh-34); ctx.fillText("🤖",W*0.84,Hh-34);
+    // ball physics
+    if(ball.fly){ ball.x+=ball.vx; ball.vy+=0.5; ball.y+=ball.vy;
+      if(ball.y>Hh-44){ ball.y=Hh-44; ball.vy*=-0.5; if(Math.abs(ball.vy)<2){ ball.fly=false; } } }
+    ctx.font="26px serif"; ctx.fillText("🏐",ball.x,ball.y);
+    activeGame.raf=requestAnimationFrame(loop);
+  }
+  function serve(toYou){
+    ball.x=toYou?W*0.7:W*0.3; ball.y=70; ball.vx=toYou?-6:6; ball.vy=-2; ball.fly=true;
+  }
+  function ask(){
+    if(you>=4||rival>=4){ anim=false; activeGame.stop();
+      const win=you>rival; gameOverScreen(host,g,you*40+rally*5,"prod",win?"Great rally! SUMIFS, XLOOKUP, and PivotTables are your power tools for fast Excel analysis.":"Keep practicing! SUMIFS handles multi-criteria sums and XLOOKUP beats VLOOKUP for flexibility."); return; }
+    const q=Q[qi%Q.length]; qi++;
+    qWrap.innerHTML=`<p style="font-weight:700;font-size:15px;margin:0 0 8px">🏐 ${q.q}</p><div class="q-opts"></div>`;
+    const opts=qWrap.querySelector(".q-opts");
+    shuffle(q.opts.map((o,idx)=>({o,idx}))).forEach(({o,idx})=>{
+      const b=el("button","q-opt",o);
+      b.onclick=()=>{
+        [...opts.children].forEach(c=>c.style.pointerEvents="none");
+        if(idx===q.a){ b.classList.add("correct"); you++; rally++; Audio2.good(); serve(false);
+          burst(innerWidth*0.5,innerHeight*0.4,{count:14,speed:3});
+        } else { b.classList.add("wrong"); rival++; Audio2.bad(); serve(true);
+          [...opts.children].forEach(c=>{ if(c.textContent===q.opts[q.a]) c.classList.add("correct"); }); }
+        updateHud(); setTimeout(ask,1200);
+      };
+      opts.appendChild(b);
+    });
+  }
+  function updateHud(){ document.getElementById("eYou").textContent=you; document.getElementById("eRival").textContent=rival; document.getElementById("eRally").textContent=rally; }
+  activeGame.cleanup=()=>{ anim=false; };
+  activeGame.raf=requestAnimationFrame(loop);
+  serve(true); ask();
+}
+
+/* ============================================================
+   GAME 4 — POWERPOINT SLIDE RUSH (timed assembly)
+   ============================================================ */
+function buildPpt(host,g){
+  const rounds=[
+    {slot:"Pick the strongest TITLE",opts:[{t:"Q3 Results: 18% Growth Across All Regions",ok:true},{t:"Stuff about sales",ok:false},{t:"Slide 1",ok:false}]},
+    {slot:"Pick the best VISUAL for trends",opts:[{t:"📈 Line chart of revenue over time",ok:true},{t:"🖼️ Random stock photo",ok:false},{t:"📝 Wall of text",ok:false}]},
+    {slot:"Best LAYOUT for one key number",opts:[{t:"Big bold number + 1 line caption",ok:true},{t:"12 bullet points",ok:false},{t:"Dense table",ok:false}]},
+    {slot:"Strong CLOSING slide",opts:[{t:"Clear next steps + owner + date",ok:true},{t:"'Thanks!' only",ok:false},{t:"Blank slide",ok:false}]},
+    {slot:"Copilot prompt for a deck",opts:[{t:"'Create a 5-slide exec summary of this report, formal tone'",ok:true},{t:"'make slides'",ok:false},{t:"'powerpoint'",ok:false}]}
+  ];
+  let ri=0,design=0,audience=50,time=45,timer=null;
+  host.innerHTML=`<p class="game-intro">🎨 Build a winning deck before time runs out! Pick the best option each round. Good choices boost your <b>Design Score</b> and <b>Audience</b> meter.</p>`;
+  const H=hud(["⏱️ <b id='pTime'>45</b>s","Design <b id='pDesign'>0</b>"]);
+  host.appendChild(H);
+  const aud=el("div"); aud.style.cssText="margin:8px 0 14px";
+  aud.innerHTML=`<div style="font-weight:800;font-size:13px;margin-bottom:4px">👥 Audience Engagement</div><div class="meter"><i id="pAud"></i></div>`;
+  host.appendChild(aud);
+  const stage=el("div"); host.appendChild(stage);
+  function tick(){ time--; document.getElementById("pTime").textContent=time; if(time<=0){ done(); } }
+  function step(){
+    if(ri>=rounds.length){ return done(); }
+    const r=rounds[ri];
+    stage.innerHTML=`<div class="card" style="background:#fff"><h3 style="margin:0 0 10px;color:var(--hager-blue)">Slide ${ri+1}: ${r.slot}</h3><div class="q-opts"></div></div>`;
+    const opts=stage.querySelector(".q-opts");
+    shuffle(r.opts).forEach(o=>{
+      const b=el("button","q-opt",o.t);
+      b.onclick=()=>{
+        [...opts.children].forEach(c=>c.style.pointerEvents="none");
+        if(o.ok){ b.classList.add("correct"); design+=20; audience=Math.min(100,audience+14); Audio2.good(); burst(innerWidth/2,innerHeight*0.4,{count:12}); }
+        else { b.classList.add("wrong"); audience=Math.max(0,audience-16); Audio2.bad(); }
+        document.getElementById("pDesign").textContent=design;
+        document.getElementById("pAud").style.width=audience+"%";
+        ri++; setTimeout(step,800);
+      };
+      opts.appendChild(b);
+    });
+  }
+  function done(){
+    clearInterval(timer); activeGame.stop();
+    const score=design+Math.round(audience/2)+Math.max(0,time);
+    gameOverScreen(host,g,score,"prod","Great slides = one idea per slide, strong visuals over text, a bold key number, and clear next steps. Ask Copilot for a structured draft, then refine!");
+  }
+  document.getElementById("pAud").style.width=audience+"%";
+  timer=setInterval(tick,1000);
+  activeGame.cleanup=()=>clearInterval(timer);
+  step();
+}
+
+/* ============================================================
+   GAME 5 — ONEDRIVE TREASURE HUNT (grid find/collect)
+   ============================================================ */
+function buildOneDrive(host,g){
+  host.innerHTML=`<p class="game-intro">🗂️ Dig the sand grid! Find and collect the <b>real files</b> 📄, grab 🐚 shells for bonus, but avoid 🗑️ duplicate junk. Find all files before strikes run out!</p>`;
+  const H=hud(["Files <b id='oFiles'>0/6</b>","Shells <b id='oShells'>0</b>","Strikes <b id='oStrike'>3</b>"]);
+  host.appendChild(H);
+  const grid=el("div"); grid.style.cssText="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px;max-width:480px";
+  host.appendChild(grid);
+  const N=30, files=6, shells=6;
+  let cells=Array.from({length:N},()=>({type:"empty",done:false}));
+  let idx=shuffle([...Array(N).keys()]);
+  for(let i=0;i<files;i++) cells[idx[i]].type="file";
+  for(let i=files;i<files+shells;i++) cells[idx[i]].type="shell";
+  for(let i=files+shells;i<files+shells+6;i++) cells[idx[i]].type="junk";
+  let found=0,collShells=0,strikes=3,over=false;
+  cells.forEach((c,i)=>{
+    const b=el("button"); b.style.cssText="aspect-ratio:1;border:0;border-radius:12px;background:linear-gradient(135deg,#ffe3c4,#ffd9a8);font-size:22px;box-shadow:var(--shadow);transition:transform .15s";
+    b.textContent="🏖️";
+    b.onmouseenter=()=>{ b.style.transform="scale(1.06)"; };
+    b.onmouseleave=()=>{ b.style.transform="scale(1)"; };
+    b.onclick=()=>{
+      if(over||c.done) return; c.done=true; b.style.pointerEvents="none";
+      const rect=b.getBoundingClientRect();
+      if(c.type==="file"){ b.textContent="📄"; b.style.background="#e3f9ee"; found++; Audio2.good(); burst(rect.left+rect.width/2,rect.top+rect.height/2,{count:10}); }
+      else if(c.type==="shell"){ b.textContent="🐚"; b.style.background="#e6f1ff"; collShells++; Audio2.pop(); }
+      else if(c.type==="junk"){ b.textContent="🗑️"; b.style.background="#ffe8ec"; strikes--; Audio2.bad(); }
+      else { b.textContent="·"; b.style.opacity=".5"; }
+      update();
+      if(found>=files||strikes<=0) finish();
+    };
+    grid.appendChild(b);
+  });
+  function update(){ document.getElementById("oFiles").textContent=found+"/"+files; document.getElementById("oShells").textContent=collShells; document.getElementById("oStrike").textContent="❌".repeat(Math.max(0,strikes))||"0"; }
+  function finish(){ over=true; activeGame.stop();
+    const score=found*20+collShells*8+(found>=files?40:0);
+    gameOverScreen(host,g,score,"sun","Keep OneDrive tidy: use clear folders, descriptive filenames, and remove duplicates. Sync keeps files safe and shareable from anywhere!"); }
+  activeGame.cleanup=()=>{ over=true; };
+  update();
+}
+
+/* ============================================================
+   GAME 6 — POWER AUTOMATE FLOW RACER (order the blocks)
+   ============================================================ */
+function buildFlow(host,g){
+  const puzzles=[
+    {goal:"Auto-save email attachments to OneDrive",steps:["⚡ When new email arrives (Trigger)","🔍 Condition: has attachment?","💾 Save attachment to OneDrive","🔔 Notify me in Teams"]},
+    {goal:"Approve requests automatically",steps:["⚡ When form is submitted","👤 Start approval request","🔍 Condition: approved?","📧 Send result email"]},
+    {goal:"Daily task reminder",steps:["⏰ Every day at 9am (Trigger)","📋 Get my open tasks","🔍 Condition: any due today?","💬 Post reminder in Teams"]}
+  ];
+  const p=puzzles[Math.random()*puzzles.length|0];
+  const correct=p.steps.slice();
+  let order=shuffle(p.steps);
+  let time=40,timer=null,over=false;
+  host.innerHTML=`<p class="game-intro">⚙️ Build the automation! Drag the blocks into the <b>correct order</b> (trigger ▸ condition ▸ actions) before the timer hits zero.</p>
+    <div class="card" style="background:#fff8e6;border-left:4px solid var(--hager-orange)"><b>🎯 Goal:</b> ${p.goal}</div>`;
+  const H=hud(["⏱️ <b id='fTime'>40</b>s"]);
+  host.appendChild(H);
+  const flow=el("div","flow"); host.appendChild(flow);
+  const checkBtn=el("button","btn btn-primary","✓ Run Flow"); checkBtn.style.marginTop="12px"; host.appendChild(checkBtn);
+  function render(){
+    flow.innerHTML="";
+    order.forEach((s,i)=>{
+      const block=el("div","flow-block"); block.draggable=true; block.dataset.i=i;
+      block.innerHTML=`<span style="font-weight:900;color:var(--hager-orange)">${i+1}</span><span style="flex:1">${s}</span><span style="opacity:.4">⇅</span>`;
+      block.addEventListener("dragstart",e=>{ block.classList.add("drag"); e.dataTransfer.setData("text",i); });
+      block.addEventListener("dragover",e=>e.preventDefault());
+      block.addEventListener("drop",e=>{ e.preventDefault(); const from=+e.dataTransfer.getData("text"),to=i;
+        const m=order.splice(from,1)[0]; order.splice(to,0,m); Audio2.click(); render(); });
+      // tap controls (mobile)
+      const up=el("button"); up.textContent="▲"; up.style.cssText="border:0;background:#eaf3ff;border-radius:8px;padding:2px 6px;cursor:pointer";
+      up.onclick=()=>{ if(i>0){ [order[i-1],order[i]]=[order[i],order[i-1]]; Audio2.click(); render(); } };
+      const dn=el("button"); dn.textContent="▼"; dn.style.cssText="border:0;background:#eaf3ff;border-radius:8px;padding:2px 6px;cursor:pointer";
+      dn.onclick=()=>{ if(i<order.length-1){ [order[i+1],order[i]]=[order[i],order[i+1]]; Audio2.click(); render(); } };
+      const ctrls=el("div"); ctrls.style.cssText="display:flex;flex-direction:column;gap:2px"; ctrls.append(up,dn);
+      block.appendChild(ctrls);
+      flow.appendChild(block);
+      if(i<order.length-1) flow.appendChild(el("div","flow-arrow","⬇️"));
+    });
+  }
+  function tick(){ time--; document.getElementById("fTime").textContent=time; if(time<=0) finish(); }
+  function finish(){
+    if(over) return; over=true; clearInterval(timer); activeGame.stop();
+    let right=0; order.forEach((s,i)=>{ if(s===correct[i]) right++; });
+    const perfect=right===correct.length;
+    const score=Math.round(right/correct.length*120)+(perfect?40:0)+Math.max(0,time);
+    if(perfect){ confetti(); }
+    gameOverScreen(host,g,score,"cop",`You ordered ${right}/${correct.length} blocks correctly. Power Automate flows always start with a TRIGGER, then CONDITIONS, then ACTIONS. Automate the repetitive, focus on the creative!`);
+  }
+  checkBtn.onclick=()=>{ Audio2.click(); finish(); };
+  timer=setInterval(tick,1000);
+  activeGame.cleanup=()=>{ over=true; clearInterval(timer); };
+  render();
+}
+
+/* ============================================================
+   GAMES 7–12
+   ============================================================ */
+
+/* ============================================================
+   GAME 7 — TEAMS MEETING CHAOS (whack-a-mole reflex)
+   ============================================================ */
+function buildTeams(host,g){
+  host.innerHTML=`<p class="game-intro">💬 Meeting chaos! React fast: tap 🔊 to <b>mute</b> noisy mics, 💬 to answer chats, 📎 to share files, 📊 to launch polls. Ignore them too long and chaos rises!</p>`;
+  const H=hud(["Handled <b id='tScore'>0</b>","Combo <b id='tCombo'>x1</b>"]);
+  host.appendChild(H);
+  const chaosWrap=el("div"); chaosWrap.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:10px";
+  chaosWrap.innerHTML=`<span style="font-weight:800;font-size:13px">🌀 Chaos</span><div class="stress"><i id="tChaos"></i></div>`;
+  host.appendChild(chaosWrap);
+  const board=el("div"); board.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:480px";
+  host.appendChild(board);
+  const slots=[];
+  for(let i=0;i<9;i++){ const s=el("button"); s.style.cssText="aspect-ratio:1.4;border:2px solid #e6eefc;border-radius:14px;background:#f3f9ff;font-size:30px;display:grid;place-items:center;box-shadow:var(--shadow);transition:transform .12s"; s.dataset.i=i; slots.push(s); board.appendChild(s); s.onclick=()=>hit(i); }
+  const kinds=["🔊","💬","📎","📊"];
+  let active={}, score=0, combo=1, chaos=0, running=true, frame=0;
+  function pop(){
+    const free=slots.map((s,i)=>i).filter(i=>!active[i]);
+    if(!free.length) return;
+    const i=free[Math.random()*free.length|0];
+    const k=kinds[Math.random()*kinds.length|0];
+    active[i]={k,life:1};
+    slots[i].textContent=k; slots[i].style.transform="scale(1.1)"; slots[i].style.background="#fff3d6";
+  }
+  function hit(i){
+    if(!running||!active[i]) return;
+    score++; combo=Math.min(9,combo+1); Audio2.good();
+    const r=slots[i].getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,{count:8});
+    chaos=Math.max(0,chaos-3);
+    clear(i); update();
+  }
+  function clear(i){ delete active[i]; slots[i].textContent=""; slots[i].style.transform="scale(1)"; slots[i].style.background="#f3f9ff"; }
+  function loop(){
+    if(!running) return; frame++;
+    if(frame%Math.max(22,55-score)===0) pop();
+    Object.keys(active).forEach(i=>{ active[i].life-=0.012; if(active[i].life<=0){ chaos+=10; combo=1; Audio2.bad(); clear(i); } });
+    document.getElementById("tChaos").style.width=Math.min(100,chaos)+"%";
+    if(chaos>=100){ running=false; activeGame.stop(); return gameOverScreen(host,g,score*10,"prod","In Teams, stay on top of chaos: mute background noise, use chat & @mentions, share files inline, and run quick polls. Copilot can recap meetings and list action items for you!"); }
+    update();
+    activeGame.raf=requestAnimationFrame(loop);
+  }
+  function update(){ document.getElementById("tScore").textContent=score; document.getElementById("tCombo").textContent="x"+combo; }
+  activeGame.cleanup=()=>{ running=false; };
+  activeGame.raf=requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   GAME 8 — COPILOT MEMORY MATCH (flip cards)
+   ============================================================ */
+function buildMemory(host,g){
+  host.innerHTML=`<p class="game-intro">🃏 Match the pairs! Flip cards to pair each Microsoft tool with its job. Fewer moves = higher score. Beat the clock for bonus XP!</p>`;
+  const H=hud(["Moves <b id='mMoves'>0</b>","Pairs <b id='mPairs'>0/8</b>","⏱️ <b id='mTime'>0</b>s"]);
+  host.appendChild(H);
+  const pairs=[["📊","Excel"],["📧","Outlook"],["💬","Teams"],["📝","Word"],["🎨","PowerPoint"],["🤖","Copilot"],["⚙️","Automate"],["🗂️","OneDrive"]];
+  let deck=[];
+  pairs.forEach((p,i)=>{ deck.push({k:i,f:p[0]}); deck.push({k:i,f:p[1]}); });
+  deck=shuffle(deck);
+  const grid=el("div","mem-grid"); host.appendChild(grid);
+  let first=null,lock=false,moves=0,matched=0,time=0,timer=null,started=false;
+  deck.forEach((c,idx)=>{
+    const card=el("div","mem-card");
+    card.innerHTML=`<div class="mem-face mem-front">❓</div><div class="mem-face mem-back">${c.f}</div>`;
+    card.onclick=()=>{
+      if(lock||card.classList.contains("flip")||card.classList.contains("matched")) return;
+      if(!started){ started=true; timer=setInterval(()=>{ time++; document.getElementById("mTime").textContent=time; },1000); }
+      card.classList.add("flip"); Audio2.pop();
+      if(!first){ first={card,c}; }
+      else {
+        moves++; document.getElementById("mMoves").textContent=moves;
+        if(first.c.k===c.k){ first.card.classList.add("matched"); card.classList.add("matched"); Audio2.good();
+          matched++; document.getElementById("mPairs").textContent=matched+"/8";
+          const r=card.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,{count:10});
+          first=null; if(matched===8) win();
+        } else { lock=true; Audio2.bad();
+          const f=first; setTimeout(()=>{ f.card.classList.remove("flip"); card.classList.remove("flip"); first=null; lock=false; },800);
+        }
+      }
+    };
+    grid.appendChild(card);
+  });
+  function win(){ clearInterval(timer); activeGame.stop(); confetti();
+    const score=Math.max(40,260-moves*8-time*2);
+    gameOverScreen(host,g,score,"cop","Each Microsoft 365 app has a superpower — and Copilot connects them all: draft in Word, analyze in Excel, present in PowerPoint, and collaborate in Teams."); }
+  activeGame.cleanup=()=>clearInterval(timer);
+}
+
+/* ============================================================
+   GAME 9 — SECURITY SURF DEFENSE (tower-defense lite)
+   ============================================================ */
+function buildSecurity(host,g){
+  host.innerHTML=`<p class="game-intro">🛡️ Defend the resort! Threats surf in from the right. <b>Click a threat</b> to block it before it reaches the beach. Phishing 🎣, malware 🦠, bad links 🔗 — keep them all out!</p>`;
+  const H=hud(["Blocked <b id='sScore'>0</b>","Wave <b id='sWave'>1</b>","Health <b id='sHp'>100</b>"]);
+  host.appendChild(H);
+  const cv=el("canvas","gcanvas"); cv.width=720; cv.height=300; cv.style.maxWidth="720px"; host.appendChild(cv);
+  const ctx=cv.getContext("2d");
+  const W=cv.width,Hh=cv.height;
+  const types=[{e:"🎣",n:"phish"},{e:"🦠",n:"malware"},{e:"🔗",n:"link"},{e:"📧",n:"spam"}];
+  let threats=[], blocked=0, wave=1, hp=100, running=true, frame=0, spawned=0, waveSize=6;
+  cv.addEventListener("pointerdown",e=>{
+    const rect=cv.getBoundingClientRect(); const mx=(e.clientX-rect.left)*(W/rect.width), my=(e.clientY-rect.top)*(Hh/rect.height);
+    for(let i=threats.length-1;i>=0;i--){ const t=threats[i]; if(Math.hypot(t.x-mx,t.y-my)<26){ threats.splice(i,1); blocked++; Audio2.good();
+      burst(e.clientX,e.clientY,{count:12,colors:["#27d07a","#39d6e8"]}); update(); break; } }
+  });
+  function spawn(){ const ty=types[Math.random()*types.length|0]; threats.push({x:W+20,y:50+Math.random()*(Hh-100),e:ty.e,spd:0.8+wave*0.25}); spawned++; }
+  function loop(){
+    if(!running) return; frame++;
+    if(spawned<waveSize && frame%Math.max(30,70-wave*5)===0) spawn();
+    ctx.clearRect(0,0,W,Hh);
+    const sky=ctx.createLinearGradient(0,0,0,Hh); sky.addColorStop(0,"#1f2a55"); sky.addColorStop(1,"#0a4bb5");
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,Hh);
+    // shield zone
+    ctx.fillStyle="rgba(57,214,232,.18)"; ctx.fillRect(0,0,70,Hh);
+    ctx.font="30px serif"; ctx.textAlign="center"; ctx.fillText("🏖️",35,Hh/2);
+    threats.forEach(t=>{ t.x-=t.spd*1.4; ctx.font="30px serif"; ctx.fillText(t.e,t.x,t.y);
+      if(t.x<70){ t._in=true; } });
+    const got=threats.filter(t=>t._in);
+    if(got.length){ hp-=got.length*12; Audio2.bad(); threats=threats.filter(t=>!t._in); }
+    if(spawned>=waveSize && threats.length===0){ wave++; spawned=0; waveSize+=2; if(wave>5){ return finish(true); } toast("🌊","Wave "+wave,"Threats incoming!"); }
+    if(hp<=0){ hp=0; update(); return finish(false); }
+    update();
+    activeGame.raf=requestAnimationFrame(loop);
+  }
+  function update(){ document.getElementById("sScore").textContent=blocked; document.getElementById("sWave").textContent=wave; document.getElementById("sHp").textContent=Math.max(0,hp); }
+  function finish(survived){ running=false; activeGame.stop(); if(survived) confetti();
+    const score=blocked*15+(survived?60:0);
+    gameOverScreen(host,g,score,"prod","Stay secure: never click suspicious links, verify senders, report phishing, use MFA, and keep software updated. Microsoft Defender has your back!"); }
+  activeGame.cleanup=()=>{ running=false; };
+  activeGame.raf=requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   GAME 10 — M365 SPEED QUIZ ARCADE (timed combo quiz)
+   ============================================================ */
+function buildSpeed(host,g){
+  const questions=[
+    {q:"Quickest way to summarize a long Word doc?",opts:["Ask Copilot to summarize it","Read every page","Print it","Delete half"],a:0,why:"Copilot summarizes documents in seconds."},
+    {q:"Where do Teams meeting recordings & recaps live?",opts:["The meeting chat / Recap tab","Nowhere","Only email","A USB stick"],a:0,why:"Recaps, recordings and transcripts attach to the meeting."},
+    {q:"@mention in Teams does what?",opts:["Notifies a specific person","Deletes a message","Mutes everyone","Ends the call"],a:0,why:"@mentions ping the right person directly."},
+    {q:"Best Copilot prompt style?",opts:["Specific with role, context & format","One vague word","All caps","Emojis only"],a:0,why:"Specific prompts yield specific, useful results."},
+    {q:"Fastest Excel total of a column?",opts:["AutoSum (Alt+=)","Add by hand","Calculator","Guess"],a:0,why:"AutoSum totals instantly."},
+    {q:"Share a file so others always see edits?",opts:["Share OneDrive/SharePoint link","Email a copy","Print it","Screenshot it"],a:0,why:"Cloud links keep everyone on the latest version."},
+    {q:"Schedule a recurring report automatically?",opts:["Power Automate flow","Set a phone alarm","Do it manually","Forget it"],a:0,why:"Power Automate handles recurring work."},
+    {q:"Turn meeting notes into action items?",opts:["Copilot in Teams","Retype them","Ignore them","Print them"],a:0,why:"Copilot extracts decisions and actions automatically."}
+  ];
+  let qs=shuffle(questions), i=0, score=0, combo=0, time=30, timer=null, running=true;
+  host.innerHTML=`<p class="game-intro">⚡ Speed round! Answer as many as you can in <b>30 seconds</b>. Build combos for multipliers — speed and accuracy both count!</p>`;
+  const H=hud(["⏱️ <b id='qTime'>30</b>s","Score <b id='qScore'>0</b>","Combo <b id='qCombo'>x1</b>"]);
+  host.appendChild(H);
+  const stage=el("div"); host.appendChild(stage);
+  function tick(){ time--; document.getElementById("qTime").textContent=time; if(time<=0) finish(); }
+  function render(){
+    if(!running) return;
+    const q=qs[i%qs.length]; i++;
+    stage.innerHTML=`<p style="font-weight:700;font-size:16px;margin:0 0 10px">${q.q}</p><div class="q-opts"></div>`;
+    const opts=stage.querySelector(".q-opts");
+    shuffle(q.opts.map((o,idx)=>({o,idx}))).forEach(({o,idx})=>{
+      const b=el("button","q-opt",o);
+      b.onclick=()=>{
+        if(!running) return;
+        if(idx===q.a){ combo++; const pts=10+combo*5; score+=pts; Audio2.good(); b.classList.add("correct");
+          burst(innerWidth/2,innerHeight*0.4,{count:8}); document.getElementById("qCombo").textContent="x"+(1+combo); }
+        else { combo=0; Audio2.bad(); b.classList.add("wrong"); document.getElementById("qCombo").textContent="x1"; }
+        document.getElementById("qScore").textContent=score;
+        setTimeout(render,260);
+      };
+      opts.appendChild(b);
+    });
+  }
+  function finish(){ if(!running) return; running=false; clearInterval(timer); activeGame.stop();
+    gameOverScreen(host,g,score,"prod","Speed comes from knowing your tools: Copilot for drafting & summarizing, AutoSum in Excel, @mentions in Teams, and cloud sharing for collaboration."); }
+  timer=setInterval(tick,1000);
+  activeGame.cleanup=()=>{ running=false; clearInterval(timer); };
+  render();
+}
+
+/* ============================================================
+   GAME 11 — AI PROMPT LAB (build-a-prompt scoring)
+   ============================================================ */
+function buildLab(host,g){
+  host.innerHTML=`<p class="game-intro">🧪 Engineer the perfect prompt! Drag tokens into your prompt. A great prompt has a <b>Role</b>, <b>Task</b>, <b>Context</b> and <b>Format</b> — and no fluff. Watch your quality meter!</p>`;
+  const tokens=[
+    {t:"Act as a project manager",cat:"role"},{t:"Act as a data analyst",cat:"role"},
+    {t:"summarize this report",cat:"task"},{t:"draft an email",cat:"task"},
+    {t:"for our exec team",cat:"context"},{t:"based on Q3 sales data",cat:"context"},
+    {t:"as 5 bullet points",cat:"format"},{t:"in a formal tone",cat:"format"},
+    {t:"please",cat:"noise"},{t:"do good stuff",cat:"noise"},{t:"ASAP!!!",cat:"noise"},{t:"thx",cat:"noise"}
+  ];
+  const pool=el("div","token-pool"); const slot=el("div","token-slot");
+  const lbl1=el("div",null,"🧰 Token tray (click to add/remove)"); lbl1.style.cssText="font-weight:800;font-size:13px;margin:4px 0";
+  const lbl2=el("div",null,"📝 Your prompt"); lbl2.style.cssText="font-weight:800;font-size:13px;margin:12px 0 4px";
+  host.appendChild(lbl1); host.appendChild(pool);
+  host.appendChild(lbl2); host.appendChild(slot);
+  const meterWrap=el("div"); meterWrap.style.marginTop="10px";
+  meterWrap.innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px"><span>⚡ Prompt Quality</span><span id="labPct">0%</span></div><div class="meter"><i id="labMeter"></i></div>`;
+  host.appendChild(meterWrap);
+  const preview=el("div","prompt-preview","Your prompt will appear here…");
+  host.appendChild(preview);
+  const submit=el("button","btn btn-primary","🚀 Test Prompt"); submit.style.marginTop="12px"; host.appendChild(submit);
+  let chosen=[];
+  function token(o,inSlot){
+    const b=el("button","tok cat-"+o.cat,o.t);
+    b.onclick=()=>{ Audio2.click();
+      if(inSlot){ chosen=chosen.filter(x=>x!==o); }
+      else { if(!chosen.includes(o)) chosen.push(o); }
+      render();
+    };
+    return b;
+  }
+  function score(){
+    const cats=new Set(chosen.map(c=>c.cat));
+    let s=0; ["role","task","context","format"].forEach(c=>{ if(cats.has(c)) s+=25; });
+    const noise=chosen.filter(c=>c.cat==="noise").length; s-=noise*15;
+    return Math.max(0,Math.min(100,s));
+  }
+  function render(){
+    pool.innerHTML=""; slot.innerHTML="";
+    tokens.filter(o=>!chosen.includes(o)).forEach(o=>pool.appendChild(token(o,false)));
+    if(!chosen.length) slot.appendChild(el("span",null,"<span style='color:#9bb2d6;font-weight:600'>Click tokens above to build your prompt…</span>"));
+    chosen.forEach(o=>slot.appendChild(token(o,true)));
+    const q=score();
+    document.getElementById("labMeter").style.width=q+"%";
+    document.getElementById("labPct").textContent=q+"%";
+    preview.textContent=chosen.length?chosen.map(c=>c.t).join(", ")+".":"Your prompt will appear here…";
+  }
+  submit.onclick=()=>{ Audio2.click(); activeGame.stop();
+    const q=score(); const cats=new Set(chosen.map(c=>c.cat));
+    const missing=["role","task","context","format"].filter(c=>!cats.has(c));
+    const tip=q>=90?"Perfect prompt! Role + Task + Context + Format, no fluff.":
+      "A great prompt includes a Role, Task, Context and Format"+(missing.length?` (you missed: ${missing.join(", ")})`:"")+" — and skips filler like 'please' or 'ASAP'.";
+    if(q>=90) confetti();
+    gameOverScreen(host,g,Math.round(q*1.6),"cop",tip);
+  };
+  activeGame.cleanup=()=>{};
+  render();
+}
+
+/* ============================================================
+   GAME 12 — SUMMER DIGITAL BOSS BATTLE (final challenge)
+   ============================================================ */
+function buildBoss(host,g){
+  host.innerHTML=`<p class="game-intro">🐲 The <b>Chaos Monster</b> blocks productivity! Use everything you've learned — answer skill challenges to <b>attack</b>. Wrong answers let it strike back. Defeat it to become a Hager Digital Champion!</p>`;
+  const H=hud(["Boss HP <b id='bBoss'>100</b>","Your HP <b id='bYou'>100</b>","Hits <b id='bHits'>0</b>"]);
+  host.appendChild(H);
+  const arena=el("div"); arena.style.cssText="position:relative;height:140px;display:flex;align-items:center;justify-content:space-around;margin:6px 0 14px;background:linear-gradient(180deg,#1f2a55,#0a4bb5);border-radius:16px;overflow:hidden";
+  arena.innerHTML=`<div id="bHero" style="font-size:48px;transition:transform .2s">🦸</div>
+    <div style="flex:1;text-align:center">
+      <div class="meter" style="max-width:200px;margin:0 auto"><i id="bBossBar" style="width:100%;background:linear-gradient(90deg,#ff5e7e,#ffd23f)"></i></div>
+    </div>
+    <div id="bMon" style="font-size:60px;transition:transform .2s">🐲</div>`;
+  host.appendChild(arena);
+  const stage=el("div"); host.appendChild(stage);
+  const Q=[
+    {q:"Boss spawns 50 emails! Best defense?",opts:["Outlook rules + Focused Inbox","Reply to each by hand","Ignore inbox","Delete account"],a:0,why:"Rules auto-sort; Focused Inbox surfaces what matters."},
+    {q:"Monster hides data in 10k rows!",opts:["PivotTable to summarize","Scroll forever","Print it all","Guess"],a:0,why:"PivotTables reveal patterns fast."},
+    {q:"Chaos demands a deck in 5 min!",opts:["Copilot: draft exec summary deck","Start from blank","Panic","Skip it"],a:0,why:"Copilot drafts structured decks instantly."},
+    {q:"Repetitive task attack!",opts:["Build a Power Automate flow","Do it daily forever","Hire help","Ignore"],a:0,why:"Automate repetitive work once, save forever."},
+    {q:"Phishing wave incoming!",opts:["Report & don't click; use MFA","Click to investigate","Forward to all","Reply with password"],a:0,why:"Report phishing, never click, enable MFA."},
+    {q:"Need meeting action items!",opts:["Copilot recap in Teams","Rewatch recording","Ask everyone","Forget"],a:0,why:"Copilot extracts decisions & actions automatically."}
+  ];
+  let qs=shuffle(Q), i=0, boss=100, you=100, hits=0, over=false;
+  function shake(id){ const e=document.getElementById(id); e.style.transform="translateX(-8px) scale(1.1)"; setTimeout(()=>e.style.transform="none",200); }
+  function render(){
+    if(over) return;
+    const q=qs[i%qs.length]; i++;
+    stage.innerHTML=`<div class="card" style="background:#fff"><p style="font-weight:700;font-size:15px;margin:0 0 10px">⚔️ ${q.q}</p><div class="q-opts"></div></div>`;
+    const opts=stage.querySelector(".q-opts");
+    shuffle(q.opts.map((o,idx)=>({o,idx}))).forEach(({o,idx})=>{
+      const b=el("button","q-opt",o);
+      b.onclick=()=>{
+        [...opts.children].forEach(c=>c.style.pointerEvents="none");
+        if(idx===q.a){ b.classList.add("correct"); boss-=22; hits++; Audio2.good(); shake("bMon");
+          burst(innerWidth*0.7,innerHeight*0.35,{count:16,speed:4}); }
+        else { b.classList.add("wrong"); you-=20; Audio2.bad(); shake("bHero");
+          [...opts.children].forEach(c=>{ if(c.textContent===q.opts[q.a]) c.classList.add("correct"); }); }
+        document.getElementById("bBoss").textContent=Math.max(0,boss);
+        document.getElementById("bYou").textContent=Math.max(0,you);
+        document.getElementById("bHits").textContent=hits;
+        document.getElementById("bBossBar").style.width=Math.max(0,boss)+"%";
+        if(boss<=0) return finish(true);
+        if(you<=0) return finish(false);
+        setTimeout(render,1100);
+      };
+      opts.appendChild(b);
+    });
+  }
+  function finish(win){
+    over=true; activeGame.stop();
+    const score=hits*30+(win?100:0)+Math.max(0,you);
+    if(win){ document.getElementById("bMon").textContent="💥"; bossWin(host,g,score); }
+    else { gameOverScreen(host,g,score,"prod","So close! Use each tool's superpower: rules for email, PivotTables for data, Copilot for decks & recaps, and Automate for repetition. Try again, Champion!"); }
+  }
+  activeGame.cleanup=()=>{ over=true; };
+  render();
+}
+function bossWin(host,g){ /* replaced below with celebration */ }
+
+/* ============================================================
+   META — ACHIEVEMENTS · RENDERERS · CUSTOMIZATION · DIPLOMA
+   ============================================================ */
+
+/* ---------- ACHIEVEMENTS ---------- */
+const ACHIEVEMENTS=[
+  {id:"first",   icon:"🌅", name:"First Wave",        desc:"Complete your first booth",          test:()=>completedCount()>=1},
+  {id:"prompt",  icon:"🪄", name:"Prompt Wizard",     desc:"Finish the Prompt Runner & Lab",     test:()=>done("runner")&&done("lab")},
+  {id:"inbox",   icon:"📬", name:"Inbox Hero",        desc:"Beat Outlook Inbox Panic",           test:()=>done("inbox")},
+  {id:"excel",   icon:"🏐", name:"Excel Champion",    desc:"Win Excel Beach Volleyball",         test:()=>done("excel")},
+  {id:"slide",   icon:"🎨", name:"Slide Master",      desc:"Complete PowerPoint Slide Rush",     test:()=>done("ppt")},
+  {id:"flow",    icon:"⚙️", name:"Workflow Builder",  desc:"Finish Power Automate Flow Racer",   test:()=>done("flow")},
+  {id:"guard",   icon:"🛡️", name:"Security Guardian", desc:"Survive Security Surf Defense",      test:()=>done("sec")},
+  {id:"genius",  icon:"🤖", name:"Copilot Genius",    desc:"Reach Level 6",                      test:()=>STATE.level>=6},
+  {id:"half",    icon:"🐚", name:"Shell Collector",   desc:"Collect 40 shells",                  test:()=>STATE.collectibles>=40},
+  {id:"champ",   icon:"🏆", name:"Digital Champion",  desc:"Complete all 12 booths",             test:()=>completedCount()>=12}
+];
+function done(id){ return !!(STATE.modules[id]&&STATE.modules[id].done); }
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!STATE.achievements.includes(a.id)&&a.test()){
+      STATE.achievements.push(a.id); saveState();
+      toast(a.icon,"Achievement: "+a.name,a.desc,"ach"); Audio2.levelUp(); burst(innerWidth/2,120,{count:20});
+    }
+  });
+  renderProfile();
+}
+
+/* ---------- RENDER: TOPBAR ---------- */
+function renderTopbar(){
+  document.getElementById("hdrXP").textContent=STATE.xp;
+  document.getElementById("hdrLvl").textContent=STATE.level;
+  document.getElementById("hdrCol").textContent=STATE.collectibles;
+  document.getElementById("hdrLvlBar").style.width=(levelProgress()*100)+"%";
+  const info=levelInfo();
+  const tag=document.getElementById("titleTag"); if(tag) tag.textContent=info.icon+" "+info.title;
+}
+
+/* ---------- RENDER: PROFILE / CUSTOMIZATION ---------- */
+function renderProfile(){
+  // avatar stage
+  const av=CONFIG.avatars.find(a=>a.id===STATE.avatar)||CONFIG.avatars[0];
+  const ac=CONFIG.accessories.find(a=>a.id===STATE.accessory);
+  const stage=document.getElementById("avatarStage");
+  stage.innerHTML=`<span id="avatarBig">${av.e}</span>${ac&&ac.e?`<span class="avatar-acc acc-hat">${ac.e}</span>`:""}`;
+  document.getElementById("avatarBig").textContent=av.e;
+  // avatar options
+  const row=document.getElementById("avatarRow"); row.innerHTML="";
+  CONFIG.avatars.forEach(a=>{
+    const locked=a.lockLvl&&STATE.level<a.lockLvl;
+    const b=el("button","opt"+(STATE.avatar===a.id?" sel":"")+(locked?" locked":""),a.e+(locked?`<small>Lv${a.lockLvl}</small>`:""));
+    b.title=locked?`Unlocks at level ${a.lockLvl}`:a.name;
+    if(!locked) b.onclick=()=>{ STATE.avatar=a.id; saveState(); Audio2.click(); renderProfile(); renderHero(); };
+    row.appendChild(b);
+  });
+  // accessories
+  const accRow=document.getElementById("accRow"); accRow.innerHTML="";
+  CONFIG.accessories.forEach(a=>{
+    const locked=a.lockLvl&&STATE.level<a.lockLvl;
+    const b=el("button","opt"+(STATE.accessory===a.id?" sel":"")+(locked?" locked":""),(a.e||"🚫")+(locked?`<small>Lv${a.lockLvl}</small>`:""));
+    b.title=locked?`Unlocks at level ${a.lockLvl}`:a.name;
+    if(!locked) b.onclick=()=>{ STATE.accessory=a.id; saveState(); Audio2.click(); renderProfile(); };
+    accRow.appendChild(b);
+  });
+  // themes
+  const tRow=document.getElementById("themeRow"); tRow.innerHTML="";
+  CONFIG.themes.forEach(t=>{
+    const locked=t.lockLvl&&STATE.level<t.lockLvl;
+    const s=el("div","theme-swatch"+(STATE.theme===t.id?" sel":"")+(locked?" locked":""));
+    s.style.background=t.sw; s.title=locked?`Unlocks at level ${t.lockLvl}`:t.name;
+    if(!locked) s.onclick=()=>{ STATE.theme=t.id; saveState(); Audio2.click(); applyTheme(); renderProfile(); };
+    tRow.appendChild(s);
+  });
+  // stats
+  document.getElementById("pStreak").textContent=STATE.streak;
+  document.getElementById("pModules").textContent=completedCount()+"/"+GAMES.length;
+  const mastery=completionPct();
+  document.getElementById("pMastery").textContent=mastery+"%";
+  document.getElementById("pMasteryBar").style.width=mastery+"%";
+  // badges
+  const bs=document.getElementById("badgeStrip"); bs.innerHTML="";
+  ACHIEVEMENTS.forEach(a=>{
+    const earned=STATE.achievements.includes(a.id);
+    const b=el("div","badge"+(earned?" earned":""),a.icon); b.title=a.name+" — "+a.desc;
+    bs.appendChild(b);
+  });
+  // xp types
+  const xt=document.getElementById("xpTypes"); xt.innerHTML="";
+  const maxV=Math.max(1,...Object.values(STATE.xpTypes));
+  CONFIG.xpTypes.forEach(t=>{
+    const v=STATE.xpTypes[t.id]||0;
+    const d=el("div","xp-type");
+    d.innerHTML=`<div class="t"><span>${t.icon} ${t.name}</span><span>${v}</span></div><div class="bar"><i style="width:${(v/maxV*100)}%;background:${t.color}"></i></div>`;
+    xt.appendChild(d);
+  });
+}
+
+/* ---------- RENDER: HERO ---------- */
+function renderHero(){
+  const av=CONFIG.avatars.find(a=>a.id===STATE.avatar)||CONFIG.avatars[0];
+  const ab=document.getElementById("avatarBtn"); if(ab) ab.textContent=av.e;
+  document.getElementById("heroName").textContent=STATE.diplomaName?STATE.diplomaName.split(" ")[0]:"Champion";
+}
+
+/* ---------- RENDER: HUB ---------- */
+function renderHub(){
+  const hub=document.getElementById("hub"); hub.innerHTML="";
+  GAMES.forEach((g,idx)=>{
+    const m=STATE.modules[g.id]||{done:false,best:0};
+    const card=el("div","game-card "+g.cls+(m.done?" done":""));
+    const diff="●".repeat(g.diff)+"○".repeat(3-g.diff);
+    card.innerHTML=`
+      <div class="ribbon">✓ DONE</div>
+      <div class="top">
+        <span class="num">#${idx+1}</span>
+        <div class="gi">${g.icon}</div>
+        <div class="cat">${g.cat}</div>
+        <h3>${g.name}</h3>
+      </div>
+      <div class="meta">
+        <div class="meta-row">
+          <span class="chip diff-${g.diff}">${diff} ${["","Easy","Medium","Hard"][g.diff]}</span>
+          <span class="chip">${g.dur}</span>
+          <span class="chip">+${g.reward} XP</span>
+        </div>
+        <div class="meta-row"><span>Best: <b>${m.best||0}</b></span></div>
+        <div class="prog"><i style="width:${m.done?100:0}%"></i></div>
+        <button class="play-btn">${m.done?"🔁 Replay":"▶ Play"}</button>
+      </div>`;
+    const go=()=>launch(g.id);
+    card.querySelector(".play-btn").onclick=e=>{ e.stopPropagation(); go(); };
+    card.onclick=go;
+    card.addEventListener("mouseenter",()=>Audio2.hover());
+    hub.appendChild(card);
+  });
+}
+
+/* ---------- ANALYTICS ---------- */
+function drawAnalytics(){
+  // radar — skill strengths by category group
+  const radar=document.getElementById("radar"), rc=radar.getContext("2d");
+  const groups=[
+    {label:"Prompt",ids:["runner","lab"]},
+    {label:"Office",ids:["excel","ppt","onedrive"]},
+    {label:"Comms",ids:["inbox","teams"]},
+    {label:"Automate",ids:["flow"]},
+    {label:"Security",ids:["sec"]},
+    {label:"Knowledge",ids:["memory","speed","boss"]}
+  ];
+  rc.clearRect(0,0,radar.width,radar.height);
+  const cx=radar.width/2, cy=radar.height/2, R=78, n=groups.length;
+  for(let ring=1;ring<=3;ring++){ rc.beginPath(); for(let i=0;i<=n;i++){ const a=Math.PI*2*i/n-Math.PI/2; const r=R*ring/3; const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r; i===0?rc.moveTo(x,y):rc.lineTo(x,y);} rc.strokeStyle="#d6e4ff"; rc.stroke(); }
+  rc.fillStyle="#33507e"; rc.font="700 10px sans-serif"; rc.textAlign="center";
+  groups.forEach((g,i)=>{ const a=Math.PI*2*i/n-Math.PI/2; rc.fillText(g.label,cx+Math.cos(a)*(R+14),cy+Math.sin(a)*(R+14)+3); });
+  rc.beginPath();
+  groups.forEach((g,i)=>{ const val=g.ids.reduce((s,id)=>s+((STATE.modules[id]&&STATE.modules[id].best)||0),0)/(g.ids.length*200);
+    const r=R*Math.min(1,val); const a=Math.PI*2*i/n-Math.PI/2; const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r; i===0?rc.moveTo(x,y):rc.lineTo(x,y); });
+  rc.closePath(); rc.fillStyle="rgba(255,98,0,.28)"; rc.fill(); rc.strokeStyle="#FF6200"; rc.lineWidth=2; rc.stroke();
+  // bars — best score per game
+  const bars=document.getElementById("bars"), bc=bars.getContext("2d");
+  bc.clearRect(0,0,bars.width,bars.height);
+  const max=Math.max(100,...GAMES.map(g=>(STATE.modules[g.id]&&STATE.modules[g.id].best)||0));
+  const bw=bars.width/GAMES.length;
+  GAMES.forEach((g,i)=>{ const v=(STATE.modules[g.id]&&STATE.modules[g.id].best)||0; const h=(v/max)*(bars.height-30);
+    const grd=bc.createLinearGradient(0,bars.height-h,0,bars.height); grd.addColorStop(0,"#FF6200"); grd.addColorStop(1,"#003087");
+    bc.fillStyle=grd; bc.fillRect(i*bw+4,bars.height-20-h,bw-8,h);
+    bc.fillStyle="#33507e"; bc.font="9px sans-serif"; bc.textAlign="center"; bc.fillText(g.icon,i*bw+bw/2,bars.height-6); });
+}
+
+/* ---------- THEME ---------- */
+function applyTheme(){
+  const t=CONFIG.themes.find(x=>x.id===STATE.theme)||CONFIG.themes[0];
+  const map={ocean:["#003087","#FF6200"],sunset:["#FF6200","#ff5e7e"],tropic:["#1a7f4b","#39d6e8"],gold:["#e0a106","#FF6200"]};
+  const c=map[t.id]||map.ocean;
+  const hero=document.querySelector(".hero");
+  if(hero) hero.style.background=`linear-gradient(135deg,${c[0]} 0%,#0a4bb5 42%,${c[1]} 120%)`;
+}
+
+/* ---------- DIPLOMA / CERTIFICATE ---------- */
+function certUnlocked(){ return completionPct()>=80; }
+function renderCert(){
+  const pct=completionPct();
+  document.getElementById("certPct").textContent=pct+"%";
+  const lockV=document.getElementById("diplomaLockView"), view=document.getElementById("diplomaView");
+  if(certUnlocked()){
+    lockV.style.display="none"; view.style.display="block";
+    const nameI=document.getElementById("nameInput");
+    if(nameI && STATE.diplomaName && nameI.value!==STATE.diplomaName) nameI.value=STATE.diplomaName;
+    drawCert();
+  } else {
+    lockV.style.display="block"; view.style.display="none";
+  }
+}
+function drawCert(){
+  const cv=document.getElementById("certCanvas"); if(!cv) return;
+  const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  // background
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#ffffff"); bg.addColorStop(1,"#f3f9ff");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  // outer golden border
+  ctx.strokeStyle="#e0a106"; ctx.lineWidth=10; ctx.strokeRect(24,24,W-48,H-48);
+  ctx.strokeStyle="#003087"; ctx.lineWidth=3; ctx.strokeRect(40,40,W-80,H-80);
+  // corner suns
+  ["⛱️","🌴","🏆","🐚"].forEach((e,i)=>{ ctx.font="34px serif"; ctx.textAlign="center";
+    const x=i%2===0?78:W-78, y=i<2?86:H-66; ctx.fillText(e,x,y); });
+  // header
+  ctx.textAlign="center";
+  ctx.fillStyle="#003087"; ctx.font="900 30px 'Segoe UI',sans-serif";
+  ctx.fillText("HAGER SUMMER FESTIVAL", W/2, 120);
+  ctx.fillStyle="#FF6200"; ctx.font="700 20px 'Segoe UI',sans-serif";
+  ctx.fillText("Certificate of Achievement", W/2, 156);
+  // sun divider
+  ctx.font="40px serif"; ctx.fillText("☀️", W/2, 210);
+  ctx.fillStyle="#33507e"; ctx.font="16px 'Segoe UI',sans-serif";
+  ctx.fillText("This certifies that", W/2, 252);
+  // name
+  const name=(STATE.diplomaName||"Champion").trim()||"Champion";
+  ctx.fillStyle="#003087"; ctx.font="800 40px 'Segoe UI',sans-serif";
+  ctx.fillText(name, W/2, 312);
+  ctx.strokeStyle="#e0a106"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(W/2-220,328); ctx.lineTo(W/2+220,328); ctx.stroke();
+  // body
+  ctx.fillStyle="#33507e"; ctx.font="16px 'Segoe UI',sans-serif";
+  ctx.fillText("has mastered Microsoft 365 & Copilot through play,", W/2, 368);
+  ctx.fillText(`completing ${completedCount()} of ${GAMES.length} festival booths and earning the rank of`, W/2, 394);
+  // title
+  const info=levelInfo();
+  ctx.fillStyle="#FF6200"; ctx.font="900 30px 'Segoe UI',sans-serif";
+  ctx.fillText(info.icon+" "+info.title, W/2, 444);
+  // stats row
+  ctx.fillStyle="#003087"; ctx.font="700 16px 'Segoe UI',sans-serif";
+  ctx.fillText(`⚡ ${STATE.xp} XP    🏅 Level ${STATE.level}    🐚 ${STATE.collectibles} Shells    🏆 ${STATE.achievements.length} Badges`, W/2, 492);
+  // champion seal
+  ctx.beginPath(); ctx.arc(W/2,556,46,0,Math.PI*2);
+  const seal=ctx.createRadialGradient(W/2,556,4,W/2,556,46); seal.addColorStop(0,"#ffd23f"); seal.addColorStop(1,"#e0a106");
+  ctx.fillStyle=seal; ctx.fill(); ctx.strokeStyle="#003087"; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle="#003087"; ctx.font="900 12px 'Segoe UI',sans-serif"; ctx.fillText("HAGER", W/2, 552); ctx.fillText("CHAMPION", W/2, 568);
+  // date + signature
+  ctx.fillStyle="#33507e"; ctx.font="14px 'Segoe UI',sans-serif"; ctx.textAlign="left";
+  const d=new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+  ctx.fillText("Date: "+d, 110, 624);
+  ctx.textAlign="right"; ctx.fillStyle="#003087"; ctx.font="italic 700 18px 'Segoe UI',sans-serif";
+  ctx.fillText("Sunny ☀️", W-110, 618);
+  ctx.strokeStyle="#33507e"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(W-230,628); ctx.lineTo(W-90,628); ctx.stroke();
+  ctx.fillStyle="#33507e"; ctx.font="12px 'Segoe UI',sans-serif"; ctx.textAlign="right"; ctx.fillText("Festival Guide", W-110, 644);
+}
+
+/* ---------- ENDGAME CELEBRATION ---------- */
+function bossWin(host,g){
+  // epic celebration when boss is defeated
+  fireworks(); confetti();
+  Audio2.levelUp(); setTimeout(()=>Audio2.levelUp(),500);
+  const xp=300;
+  host.innerHTML=`<div class="game-over" style="padding:24px">
+    <div class="big" style="font-size:72px">🏆</div>
+    <h3 style="font-size:26px">Chaos Monster Defeated!</h3>
+    <p style="font-size:18px;font-weight:800;color:var(--hager-orange)">Congratulations — You are now a Hager Digital Champion!</p>
+    <p style="max-width:46ch;margin:10px auto;color:var(--ink-soft)">You've mastered Microsoft 365 & Copilot across all skills — prompting, Outlook, Excel, PowerPoint, OneDrive, Automate, Teams, and security.</p>
+    <p style="font-weight:800;font-size:18px">+${xp} XP · Final Boss Cleared</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+      <button class="btn btn-sun" id="goCert">🎓 Get My Diploma</button>
+      <button class="btn btn-ghost" style="color:var(--hager-blue);border-color:#cfe0ff" id="goClose">✓ Done</button>
+    </div></div>`;
+  finishModule(g.id,400,xp,"cop");
+  toast("🏆","Hager Digital Champion!","You defeated the Chaos Monster!","ach");
+  // sunset transition flash
+  const flash=el("div"); flash.style.cssText="position:fixed;inset:0;z-index:130;pointer-events:none;background:linear-gradient(180deg,#ff620044,#ff5e7e22);opacity:0;transition:opacity 1s";
+  document.body.appendChild(flash); requestAnimationFrame(()=>flash.style.opacity="1");
+  setTimeout(()=>{ flash.style.opacity="0"; setTimeout(()=>flash.remove(),1000); },1400);
+  let burstN=0; const cv2=setInterval(()=>{ confetti(); if(++burstN>3) clearInterval(cv2); },700);
+  host.querySelector("#goCert").onclick=()=>{ closeModal(); document.getElementById("diplomaCard").scrollIntoView({behavior:"smooth"}); };
+  host.querySelector("#goClose").onclick=()=>closeModal();
+}
+
+/* ============================================================
+   BOOT — wire UI, settings, hero, loader
+   ============================================================ */
+function ripple(e){
+  const b=e.currentTarget, r=b.getBoundingClientRect();
+  const s=document.createElement("span"); s.className="ripple";
+  const size=Math.max(r.width,r.height);
+  s.style.width=s.style.height=size+"px";
+  s.style.left=(e.clientX-r.left-size/2)+"px"; s.style.top=(e.clientY-r.top-size/2)+"px";
+  b.appendChild(s); setTimeout(()=>s.remove(),600);
+}
+function wireSettings(){
+  const setBtn=document.getElementById("setBtn"), pop=document.getElementById("setPop");
+  setBtn.onclick=e=>{ e.stopPropagation(); pop.classList.toggle("open"); Audio2.click(); };
+  document.addEventListener("click",e=>{ if(!pop.contains(e.target)&&e.target!==setBtn) pop.classList.remove("open"); });
+  const sfx=document.getElementById("sfxSwitch"), mus=document.getElementById("musSwitch"),
+        mot=document.getElementById("motSwitch"), vol=document.getElementById("volRange");
+  function sync(){
+    sfx.classList.toggle("on",STATE.sfx); sfx.setAttribute("aria-checked",STATE.sfx);
+    mus.classList.toggle("on",STATE.music); mus.setAttribute("aria-checked",STATE.music);
+    mot.classList.toggle("on",STATE.reduced); mot.setAttribute("aria-checked",STATE.reduced);
+    vol.value=STATE.vol; document.body.classList.toggle("reduced",STATE.reduced);
+  }
+  sfx.onclick=()=>{ STATE.sfx=!STATE.sfx; saveState(); sync(); if(STATE.sfx)Audio2.good(); };
+  mus.onclick=()=>{ STATE.music=!STATE.music; saveState(); sync(); Audio2.init(); Audio2.toggleMusic(STATE.music); };
+  mot.onclick=()=>{ STATE.reduced=!STATE.reduced; saveState(); sync(); };
+  vol.oninput=()=>{ STATE.vol=+vol.value; Audio2.setVol(STATE.vol); saveState(); };
+  [sfx,mus,mot].forEach(sw=>sw.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); sw.click(); } });
+  document.getElementById("resetBtn").onclick=()=>{ if(confirm("Reset all festival progress? This cannot be undone.")) resetState(); };
+  sync();
+}
+function dailyChallenge(){
+  const days=["Beat the Speed Quiz with a 5+ combo!","Block 10 threats in Security Surf Defense.","Match all pairs in under 20 moves.","Score 80+ in the Prompt Runner.","Defeat the Chaos Monster!","Complete any 2 booths today.","Build a 100% quality prompt in the AI Lab."];
+  const idx=new Date().getDate()%days.length;
+  document.getElementById("dailyTxt").textContent=days[idx];
+}
+function boot(){
+  // mascot
+  document.getElementById("mascot").innerHTML=mascotSVG();
+  // canvases
+  [bgCanvas,fxCanvas].forEach(sizeCanvas);
+  addEventListener("resize",()=>{ [bgCanvas,fxCanvas].forEach(sizeCanvas); initBg(); });
+  initBg(); requestAnimationFrame(bgLoop); requestAnimationFrame(fxLoop);
+  // streak update
+  const today=new Date().toDateString();
+  if(STATE.lastDay!==today){
+    const y=new Date(Date.now()-864e5).toDateString();
+    STATE.streak=STATE.lastDay===y?STATE.streak+1:1;
+    STATE.lastDay=today; saveState();
+  }
+  // hero content
+  document.getElementById("heroQuote").textContent=CONFIG.quotes[Math.floor(Math.random()*CONFIG.quotes.length)];
+  sunnySay(SUNNY_LINES[0]);
+  let sl=0; setInterval(()=>{ sl=(sl+1)%SUNNY_LINES.length; sunnySay(SUNNY_LINES[sl]); },7000);
+  // renders
+  renderTopbar(); renderProfile(); renderHero(); renderHub(); drawAnalytics(); renderCert(); applyTheme();
+  dailyChallenge();
+  // hero buttons
+  document.getElementById("startBtn").onclick=e=>{ ripple(e); Audio2.init(); Audio2.click(); document.querySelector(".hub").scrollIntoView({behavior:"smooth"}); sunnySay("Pick any booth to begin! 🎮"); };
+  document.getElementById("dailyBtn").onclick=e=>{ ripple(e); Audio2.click(); launch(GAMES[Math.floor(Math.random()*GAMES.length)].id); };
+  // header buttons
+  document.getElementById("achBtn").onclick=()=>{ Audio2.click(); openAch(); };
+  document.getElementById("avatarBtn").onclick=()=>{ Audio2.click(); document.querySelector(".profile").scrollIntoView({behavior:"smooth"}); };
+  // modal close
+  document.getElementById("modalClose").onclick=closeModal;
+  document.getElementById("modalBg").onclick=e=>{ if(e.target.id==="modalBg") closeModal(); };
+  addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.getElementById("modalBg").classList.contains("open")) closeModal(); });
+  // diploma name input
+  const nameI=document.getElementById("nameInput");
+  if(nameI){ nameI.oninput=()=>{ STATE.diplomaName=nameI.value; saveState(); drawCert(); renderHero(); }; }
+  document.getElementById("certDownload").onclick=()=>{
+    const cv=document.getElementById("certCanvas");
+    const a=document.createElement("a"); a.download="Hager-Digital-Champion-Diploma.png"; a.href=cv.toDataURL("image/png"); a.click();
+    Audio2.good(); toast("⬇️","Diploma saved!","Check your downloads folder","ach");
+  };
+  document.getElementById("certPrint").onclick=()=>{
+    const cv=document.getElementById("certCanvas"); const url=cv.toDataURL("image/png");
+    const w=window.open(""); if(w){ w.document.write(`<img src="${url}" style="width:100%" onload="window.print()">`); w.document.close(); }
+  };
+  // header shrink on scroll
+  addEventListener("scroll",()=>{ document.getElementById("topbar").classList.toggle("shrink",scrollY>40); });
+  // ripple on all .btn
+  document.querySelectorAll(".btn").forEach(b=>b.addEventListener("click",ripple));
+  // settings dropdown + switches
+  wireSettings();
+  checkAchievements();
+}
+function openAch(){
+  openModal("Achievements","linear-gradient(135deg,#FF6200,#ffb800)","🏆");
+  const body=document.getElementById("modalBody");
+  body.innerHTML=`<p class="game-intro">Earn badges by completing booths and leveling up. ${STATE.achievements.length}/${ACHIEVEMENTS.length} unlocked.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>`;
+  const grid=body.querySelector("div");
+  ACHIEVEMENTS.forEach(a=>{
+    const earned=STATE.achievements.includes(a.id);
+    const c=el("div","card"); c.style.cssText="background:"+(earned?"#fff8e6":"#f3f9ff")+";opacity:"+(earned?"1":".6");
+    c.innerHTML=`<div style="font-size:34px;filter:${earned?"none":"grayscale(1)"}">${a.icon}</div>
+      <div style="font-weight:800;margin-top:6px">${a.name}</div>
+      <div style="font-size:12px;color:var(--ink-soft)">${a.desc}</div>
+      <div style="margin-top:6px;font-size:12px;font-weight:800;color:${earned?"#27d07a":"#9bb2d6"}">${earned?"✓ Unlocked":"🔒 Locked"}</div>`;
+    grid.appendChild(c);
+  });
+}
+
+/* ---------- LOADER ---------- */
+(function load(){
+  const fill=document.getElementById("loadFill"), tip=document.getElementById("loadTip");
+  let p=0, ti=0;
+  const iv=setInterval(()=>{
+    p=Math.min(100,p+8+Math.random()*12); fill.style.width=p+"%";
+    if(Math.random()<0.4){ ti=(ti+1)%CONFIG.loadTips.length; tip.textContent=CONFIG.loadTips[ti]; }
+    if(p>=100){
+      clearInterval(iv);
+      setTimeout(()=>{
+        try{ boot(); }catch(err){ console.error(err); }
+        document.getElementById("loader").classList.add("hidden");
+      },350);
+    }
+  },200);
+})();
+
+</script>
+</body>
+</html>
