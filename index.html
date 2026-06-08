@@ -161,7 +161,7 @@ section{margin:34px auto}
 .card{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-bd);border-radius:var(--radius);
   box-shadow:var(--shadow);padding:18px;position:relative;overflow:hidden;transition:transform .25s var(--ease),box-shadow .25s}
 .card.glow:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)}
-.card.glow::before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at var(--mx,50%) var(--my,0%),#ffffff66,transparent 40%);opacity:0;transition:opacity .3s}
+.card.glow::before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at var(--mx,50%) var(--my,0%),#ffffff66,transparent 40%);opacity:0;transition:opacity .3s;pointer-events:none}
 .card.glow:hover::before{opacity:1}
 .stat-big{font-size:30px;font-weight:900;color:var(--hager-blue);line-height:1}
 .stat-lbl{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px}
@@ -258,6 +258,12 @@ section{margin:34px auto}
 .game-over .big{font-size:54px}
 .game-over h3{color:var(--hager-blue);margin:6px 0}
 
+/* manual start screen */
+.game-start{text-align:center;padding:14px 6px}
+.game-start .gs-ic{font-size:60px;line-height:1}
+.game-start h3{color:var(--hager-blue);margin:8px 0 2px;font-size:22px}
+.game-start .gs-meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+
 /* quiz shared */
 .q-opts{display:grid;gap:10px;margin-top:12px}
 .q-opt{text-align:left;background:#fff;border:2px solid #e6eefc;border-radius:14px;padding:13px 16px;font-weight:700;font-size:14px;transition:.18s}
@@ -325,7 +331,7 @@ footer{padding:30px 18px 60px;text-align:center;color:var(--ink-soft);font-size:
 @media(max-width:760px){
   .hero-grid{grid-template-columns:1fr}
   .lvl-bar{display:none}
-  .stat-pill.opt{display:none}
+  .stat-pill.hide-sm{display:none}
   .mem-grid{gap:7px}
 }
 </style>
@@ -360,7 +366,7 @@ footer{padding:30px 18px 60px;text-align:center;color:var(--ink-soft);font-size:
     <span class="ic lv-ic">★</span>Lv <span id="hdrLvl">1</span>
     <span class="lvl-bar"><i id="hdrLvlBar"></i></span>
   </div>
-  <div class="stat-pill opt" title="Shells collected">
+  <div class="stat-pill hide-sm" title="Shells collected">
     <span class="ic col-ic">🐚</span><span id="hdrCol">0</span>
   </div>
   <button class="icon-btn" id="achBtn" title="Achievements" aria-label="Achievements">🏆</button>
@@ -509,14 +515,8 @@ footer{padding:30px 18px 60px;text-align:center;color:var(--ink-soft);font-size:
 <script>
 /* ============================================================
    HAGER SUMMER FESTIVAL — APP SCRIPT
-   Build order: CONFIG → STORAGE → AUDIO → PARTICLES → ANIM
-   → XP ENGINE → UI → GAME LIFECYCLE → GAMES → META → BOOT
    ============================================================ */
 "use strict";
-
-/* ============================================================
-   ENGINES — CONFIG · STORAGE · AUDIO · PARTICLES · BG · XP · UI
-   ============================================================ */
 
 /* ---------- CONFIG ---------- */
 const CONFIG = {
@@ -574,7 +574,11 @@ const CONFIG = {
   ]
 };
 
-/* ---------- STORAGE ---------- */
+/* ---------- STORAGE ----------
+   Robust persistence: localStorage first, with a window.name mirror.
+   In embedded hosts (Teams/SharePoint webviews) localStorage is often
+   blocked; window.name survives reloads/app-switches in the same tab,
+   so completed booths are not lost. */
 const KEY="hager_sda_v2";
 const DEFAULT_STATE={
   xp:0, level:1, collectibles:0, streak:1, lastDay:null,
@@ -584,17 +588,32 @@ const DEFAULT_STATE={
   modules:{}, achievements:[], dailyDone:null,
   sfx:true, music:false, vol:60, reduced:false
 };
+function rawSave(str){
+  let ok=false;
+  try{ localStorage.setItem(KEY,str); ok=true; }catch(e){}
+  try{ window.name=KEY+"::"+str; ok=true; }catch(e){}
+  return ok;
+}
+function rawLoad(){
+  try{ const v=localStorage.getItem(KEY); if(v) return v; }catch(e){}
+  try{ if(window.name && window.name.indexOf(KEY+"::")===0) return window.name.slice(KEY.length+2); }catch(e){}
+  return null;
+}
+function rawClear(){
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  try{ if(window.name && window.name.indexOf(KEY+"::")===0) window.name=""; }catch(e){}
+}
 let STATE=loadState();
 function loadState(){
   let s={};
-  try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ s={}; }
+  try{ s=JSON.parse(rawLoad())||{}; }catch(e){ s={}; }
   const merged=Object.assign({},DEFAULT_STATE,s);
   merged.xpTypes=Object.assign({},DEFAULT_STATE.xpTypes,s.xpTypes||{});
   return merged;
 }
-function saveState(){ try{ localStorage.setItem(KEY,JSON.stringify(STATE)); }catch(e){} }
+function saveState(){ try{ rawSave(JSON.stringify(STATE)); }catch(e){} }
 function resetState(){
-  try{ localStorage.removeItem(KEY); }catch(e){}
+  rawClear();
   STATE=loadState(); location.reload();
 }
 
@@ -727,19 +746,15 @@ function bgLoop(ts){
   const g=bgCtx.createLinearGradient(0,0,0,h);
   g.addColorStop(0,rgb(top)); g.addColorStop(0.55,rgb(mid)); g.addColorStop(1,"#ffe3c4");
   bgCtx.fillStyle=g; bgCtx.fillRect(0,0,w,h);
-  // sun
   const sx=w*0.82, sy=h*0.2;
   const sun=bgCtx.createRadialGradient(sx,sy,8,sx,sy,90);
   sun.addColorStop(0,"#fff6c4"); sun.addColorStop(0.5,"#ffd23f"); sun.addColorStop(1,"rgba(255,98,0,0)");
   bgCtx.fillStyle=sun; bgCtx.beginPath(); bgCtx.arc(sx,sy,90,0,Math.PI*2); bgCtx.fill();
   bgCtx.fillStyle="#ffd23f"; bgCtx.beginPath(); bgCtx.arc(sx,sy,34,0,Math.PI*2); bgCtx.fill();
-  // clouds
   if(!STATE.reduced){ drawCloud((ts*0.01)%(w+200)-100,h*0.16,60); drawCloud((ts*0.006+300)%(w+200)-100,h*0.28,44); }
-  // birds
   birds.forEach(b=>{ b.x+=b.sp; if(b.x>w+20)b.x=-20; const fl=Math.sin(ts*0.005+b.ph)*4;
     bgCtx.strokeStyle="rgba(20,40,80,.5)"; bgCtx.lineWidth=2; bgCtx.beginPath();
     bgCtx.moveTo(b.x-7,b.y+fl); bgCtx.lineTo(b.x,b.y); bgCtx.lineTo(b.x+7,b.y+fl); bgCtx.stroke(); });
-  // ocean
   const oceanY=h*0.62;
   const og=bgCtx.createLinearGradient(0,oceanY,0,h);
   og.addColorStop(0,"#39d6e8"); og.addColorStop(1,"#0a4bb5");
@@ -750,10 +765,8 @@ function bgLoop(ts){
     for(let x=0;x<=w;x+=12){ const y=oceanY+18+layer*22+Math.sin(x*0.02+ts*0.002+layer)*6; x===0?bgCtx.moveTo(x,y):bgCtx.lineTo(x,y); }
     bgCtx.stroke();
   }
-  // bubbles
   bubbles.forEach(bb=>{ bb.y-=bb.sp; if(bb.y<oceanY)bb.y=h; bgCtx.fillStyle="rgba(255,255,255,.4)";
     bgCtx.beginPath(); bgCtx.arc(bb.x,bb.y,bb.r,0,Math.PI*2); bgCtx.fill(); });
-  // sand
   bgCtx.fillStyle="#ffe3c4"; bgCtx.fillRect(0,h-22,w,22);
   requestAnimationFrame(bgLoop);
 }
@@ -790,11 +803,11 @@ function onLevelUp(){
 /* ---------- TOAST ---------- */
 function toast(icon,title,sub,cls=""){
   const wrap=document.getElementById("toasts");
-  const el=document.createElement("div");
-  el.className="toast "+cls;
-  el.innerHTML=`<div class="tic">${icon}</div><div><b>${title}</b><span>${sub||""}</span></div>`;
-  wrap.appendChild(el);
-  setTimeout(()=>{ el.style.transition="opacity .4s,transform .4s"; el.style.opacity="0"; el.style.transform="translateX(120%)"; setTimeout(()=>el.remove(),400); },3400);
+  const el2=document.createElement("div");
+  el2.className="toast "+cls;
+  el2.innerHTML=`<div class="tic">${icon}</div><div><b>${title}</b><span>${sub||""}</span></div>`;
+  wrap.appendChild(el2);
+  setTimeout(()=>{ el2.style.transition="opacity .4s,transform .4s"; el2.style.opacity="0"; el2.style.transform="translateX(120%)"; setTimeout(()=>el2.remove(),400); },3400);
 }
 
 /* ---------- MASCOT ---------- */
@@ -857,30 +870,66 @@ function completeDaily(){
   const today=new Date().toDateString();
   if(STATE.dailyDone!==today){ STATE.dailyDone=today; }
 }
-
 /* ============================================================
    GAMES REGISTRY + GAMES 1–6
    ============================================================ */
 const GAMES=[
-  {id:"runner",  cls:"g-runner",  icon:"🏃", name:"Copilot Prompt Runner", cat:"Prompting",   diff:2, dur:"~2 min", reward:120, grad:"linear-gradient(135deg,#7a2ff7,#39d6e8)", build:buildRunner},
-  {id:"inbox",   cls:"g-inbox",   icon:"📥", name:"Outlook Inbox Panic",    cat:"Outlook",     diff:2, dur:"~2 min", reward:120, grad:"linear-gradient(135deg,#0a66c2,#1fc8c8)", build:buildInbox},
-  {id:"excel",   cls:"g-excel",   icon:"🏐", name:"Excel Beach Volleyball", cat:"Excel",       diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#1a7f4b,#a8f0e0)", build:buildExcel},
-  {id:"ppt",     cls:"g-ppt",     icon:"🎨", name:"PowerPoint Slide Rush",  cat:"PowerPoint",  diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#d24726,#ffb800)", build:buildPpt},
-  {id:"onedrive",cls:"g-onedrive",icon:"🗂️", name:"OneDrive Treasure Hunt", cat:"OneDrive",    diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#0364b8,#7fd4ff)", build:buildOneDrive},
-  {id:"flow",    cls:"g-flow",    icon:"⚙️", name:"Power Automate Flow Racer",cat:"Automation",diff:3, dur:"~2 min", reward:140, grad:"linear-gradient(135deg,#0b6a9e,#1fc8c8)", build:buildFlow},
-  {id:"teams",   cls:"g-teams",   icon:"💬", name:"Teams Meeting Chaos",    cat:"Teams",       diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#5b5fc7,#ff7a59)", build:buildTeams},
-  {id:"memory",  cls:"g-memory",  icon:"🃏", name:"Copilot Memory Match",   cat:"Copilot",     diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#7a2ff7,#ff6200)", build:buildMemory},
-  {id:"sec",     cls:"g-sec",     icon:"🛡️", name:"Security Surf Defense",  cat:"Security",    diff:3, dur:"~3 min", reward:150, grad:"linear-gradient(135deg,#1f2a55,#ff5e7e)", build:buildSecurity},
-  {id:"speed",   cls:"g-speed",   icon:"⚡", name:"M365 Speed Quiz Arcade", cat:"M365",        diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#ff7a59,#ffd23f)", build:buildSpeed},
-  {id:"lab",     cls:"g-lab",     icon:"🧪", name:"AI Prompt Lab",          cat:"Prompting",   diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#00897b,#39d6e8)", build:buildLab},
-  {id:"boss",    cls:"g-boss",    icon:"🐲", name:"Summer Digital Boss Battle",cat:"Final",    diff:3, dur:"~3 min", reward:200, grad:"linear-gradient(135deg,#1f2a55,#FF6200)", build:buildBoss}
+  {id:"runner",  cls:"g-runner",  icon:"🏃", name:"Copilot Prompt Runner", cat:"Prompting",   diff:2, dur:"~2 min", reward:120, grad:"linear-gradient(135deg,#7a2ff7,#39d6e8)", build:buildRunner,
+    intro:"Auto-run the beach! Tap, press Space or ↑ to jump. Grab ✨ good-prompt gems and dodge 🪨 vague-prompt rocks. Build combos for a higher score. You have 3 lives."},
+  {id:"inbox",   cls:"g-inbox",   icon:"📥", name:"Outlook Inbox Panic",    cat:"Outlook",     diff:2, dur:"~2 min", reward:120, grad:"linear-gradient(135deg,#0a66c2,#1fc8c8)", build:buildInbox,
+    intro:"Emails flood in! Sort the lowest one with Keep, Phishing, or Urgent (or keys 1/2/3). Wrong calls and missed emails raise your stress — keep it under 100%."},
+  {id:"excel",   cls:"g-excel",   icon:"🏐", name:"Excel Beach Volleyball", cat:"Excel",       diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#1a7f4b,#a8f0e0)", build:buildExcel,
+    intro:"Rally on the beach! Answer each Excel question to spike the ball back over the net. A wrong answer lets the rival score. First side to 4 points wins."},
+  {id:"ppt",     cls:"g-ppt",     icon:"🎨", name:"PowerPoint Slide Rush",  cat:"PowerPoint",  diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#d24726,#ffb800)", build:buildPpt,
+    intro:"Build a winning deck before the 45-second timer runs out. Pick the best option each round to boost your Design score and Audience meter."},
+  {id:"onedrive",cls:"g-onedrive",icon:"🗂️", name:"OneDrive Treasure Hunt", cat:"OneDrive",    diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#0364b8,#7fd4ff)", build:buildOneDrive,
+    intro:"Dig the sand grid! Find all 6 real files 📄 and grab 🐚 shells for bonus points, but avoid 🗑️ duplicate junk. Three strikes ends the hunt."},
+  {id:"flow",    cls:"g-flow",    icon:"⚙️", name:"Power Automate Flow Racer",cat:"Automation",diff:3, dur:"~2 min", reward:140, grad:"linear-gradient(135deg,#0b6a9e,#1fc8c8)", build:buildFlow,
+    intro:"Build the automation! Drag the blocks (or use ▲▼) into the correct order — trigger first, then condition, then actions — before the 40-second timer hits zero. Press Run Flow when ready."},
+  {id:"teams",   cls:"g-teams",   icon:"💬", name:"Teams Meeting Chaos",    cat:"Teams",       diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#5b5fc7,#ff7a59)", build:buildTeams,
+    intro:"React fast: tap 🔊 to mute, 💬 for chats, 📎 to share files, 📊 to launch polls. Handle 25 to win the round — ignore them too long and chaos rises to 100%."},
+  {id:"memory",  cls:"g-memory",  icon:"🃏", name:"Copilot Memory Match",   cat:"Copilot",     diff:1, dur:"~2 min", reward:110, grad:"linear-gradient(135deg,#7a2ff7,#ff6200)", build:buildMemory,
+    intro:"Match the 8 pairs! Flip cards to pair each Microsoft tool with its job. Fewer moves and less time mean a higher score."},
+  {id:"sec",     cls:"g-sec",     icon:"🛡️", name:"Security Surf Defense",  cat:"Security",    diff:3, dur:"~3 min", reward:150, grad:"linear-gradient(135deg,#1f2a55,#ff5e7e)", build:buildSecurity,
+    intro:"Defend the resort! Click threats (🎣 phishing, 🦠 malware, 🔗 bad links) before they reach the beach on the left. Survive 5 waves before your health hits zero."},
+  {id:"speed",   cls:"g-speed",   icon:"⚡", name:"M365 Speed Quiz Arcade", cat:"M365",        diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#ff7a59,#ffd23f)", build:buildSpeed,
+    intro:"Speed round! Answer as many questions as you can in 30 seconds. Build combos for score multipliers — speed and accuracy both count."},
+  {id:"lab",     cls:"g-lab",     icon:"🧪", name:"AI Prompt Lab",          cat:"Prompting",   diff:2, dur:"~2 min", reward:130, grad:"linear-gradient(135deg,#00897b,#39d6e8)", build:buildLab,
+    intro:"Engineer the perfect prompt! Click tokens to add them. A great prompt has a Role, Task, Context and Format — and no filler. Watch the quality meter, then press Test Prompt."},
+  {id:"boss",    cls:"g-boss",    icon:"🐲", name:"Summer Digital Boss Battle",cat:"Final",    diff:3, dur:"~3 min", reward:200, grad:"linear-gradient(135deg,#1f2a55,#FF6200)", build:buildBoss,
+    intro:"The final challenge! Answer skill questions to attack the Chaos Monster. Wrong answers let it strike back. Drain its HP to zero before yours runs out to become a Hager Digital Champion."}
 ];
 function gameById(id){ return GAMES.find(g=>g.id===id); }
+
+/* Manual start gate — show instructions, then start on click. */
 function launch(id){
   const g=gameById(id); if(!g) return;
   Audio2.init(); Audio2.click();
+  activeGame.stop();
   openModal(g.name,g.grad,g.icon);
-  g.build(document.getElementById("modalBody"),g);
+  showGameIntro(g);
+}
+function showGameIntro(g){
+  const host=document.getElementById("modalBody");
+  const diff="●".repeat(g.diff)+"○".repeat(3-g.diff);
+  const m=STATE.modules[g.id]||{};
+  host.innerHTML=`<div class="game-start">
+    <div class="gs-ic">${g.icon}</div>
+    <h3>${g.name}</h3>
+    <div class="gs-meta">
+      <span class="chip diff-${g.diff}">${diff} ${["","Easy","Medium","Hard"][g.diff]}</span>
+      <span class="chip">${g.dur}</span>
+      <span class="chip">+${g.reward} XP</span>
+      ${m.done?`<span class="chip" style="background:#e3f9ee;color:#1a9e63">✓ Best ${m.best||0}</span>`:""}
+    </div>
+    <div class="lesson" style="text-align:left">📋 <b>How to play:</b> ${g.intro}</div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="startGameBtn">▶ Start Game</button>
+      <button class="btn btn-ghost" style="color:var(--hager-blue);border-color:#cfe0ff" id="startBackBtn">✕ Not yet</button>
+    </div>
+  </div>`;
+  host.querySelector("#startGameBtn").onclick=()=>{ Audio2.init(); Audio2.click(); host.innerHTML=""; g.build(host,g); };
+  host.querySelector("#startBackBtn").onclick=()=>closeModal();
 }
 
 /* ---------- SHARED HELPERS ---------- */
@@ -903,7 +952,7 @@ function gameOverScreen(host,g,score,xpType,lesson){
   finishModule(g.id,score,xp,xpType);
   if(score>=80){ confetti(); toast("🏆","Booth Complete!",g.name+" · +"+xp+" XP","ach"); }
   ov.querySelector("#goReplay").onclick=()=>{ Audio2.click(); host.innerHTML=""; g.build(host,g); };
-  ov.querySelector("#goClose").onclick=()=>closeModal();
+  ov.querySelector("#goClose").onclick=()=>{ saveState(); closeModal(); };
 }
 function hud(items){
   const h=el("div","hud");
@@ -913,7 +962,6 @@ function hud(items){
 
 /* ---------- QUIZ ENGINE (shared) ---------- */
 function runQuiz(host,cfg){
-  // cfg:{questions:[{q,opts:[],a:idx,why}], xpType, reward(via g handled outside), onDone(score)}
   const qs=shuffle(cfg.questions).slice(0,cfg.count||cfg.questions.length);
   let i=0, score=0, streak=0;
   const wrap=el("div");
@@ -943,9 +991,7 @@ function runQuiz(host,cfg){
   render();
 }
 
-/* ============================================================
-   GAME 1 — COPILOT PROMPT RUNNER (canvas side-scroller)
-   ============================================================ */
+/* ===== GAME 1 — COPILOT PROMPT RUNNER ===== */
 function buildRunner(host,g){
   host.innerHTML=`<p class="game-intro">🏃 Auto-run the beach! <b>Tap / Space / ↑</b> to jump. Grab ✨ good-prompt gems, dodge 🪨 vague-prompt rocks. Build combos!</p>`;
   const H=hud(["Score <b id='rScore'>0</b>","Combo <b id='rCombo'>x1</b>","Lives <b id='rLives'>3</b>"]);
@@ -974,19 +1020,14 @@ function buildRunner(host,g){
     if(!running) return;
     frame++; t+=0.02; spd=4+score/400;
     ctx.clearRect(0,0,W,Hh);
-    // sky + sand
     const sky=ctx.createLinearGradient(0,0,0,Hh); sky.addColorStop(0,"#bdeaff"); sky.addColorStop(1,"#dff6ff");
     ctx.fillStyle=sky; ctx.fillRect(0,0,W,Hh);
     ctx.fillStyle="#ffe3c4"; ctx.fillRect(0,ground+18,W,Hh-ground);
     ctx.fillStyle="#ffd9a8"; for(let x=(t*40)%40-40;x<W;x+=40){ ctx.fillRect(x,ground+18,18,4); }
-    // sun
     ctx.fillStyle="#ffd23f"; ctx.beginPath(); ctx.arc(W-60,54,26,0,Math.PI*2); ctx.fill();
     spawn();
-    // physics
     player.vy+=0.7; player.y+=player.vy; if(player.y>ground){ player.y=ground; player.vy=0; }
-    // player (surfer)
     ctx.font="30px serif"; ctx.textAlign="center"; ctx.fillText("🏄",player.x,player.y+6);
-    // gems
     gems.forEach(gm=>{ gm.x-=spd;
       ctx.font="22px serif"; ctx.fillText("✨",gm.x,gm.y);
       ctx.fillStyle="#0e2244"; ctx.font="700 10px sans-serif"; ctx.fillText(gm.word,gm.x,gm.y-18);
@@ -996,7 +1037,6 @@ function buildRunner(host,g){
       }
     });
     gems=gems.filter(gm=>gm.x>-30&&!gm.got);
-    // obstacles
     obstacles.forEach(ob=>{ ob.x-=spd;
       ctx.font="26px serif"; ctx.fillText("🪨",ob.x,ground+4);
       ctx.fillStyle="#d6453f"; ctx.font="700 10px sans-serif"; ctx.fillText(ob.word,ob.x,ground+24);
@@ -1019,9 +1059,7 @@ function buildRunner(host,g){
   activeGame.raf=requestAnimationFrame(loop);
 }
 
-/* ============================================================
-   GAME 2 — OUTLOOK INBOX PANIC (canvas falling-emails)
-   ============================================================ */
+/* ===== GAME 2 — OUTLOOK INBOX PANIC ===== */
 function buildInbox(host,g){
   host.innerHTML=`<p class="game-intro">📥 Emails are flooding in! Sort the <b>lowest</b> email: click <b>Keep</b>, <b>Phishing</b>, or <b>Urgent</b>. Mistakes raise your stress — keep it cool!</p>`;
   const H=hud(["Sorted <b id='iScore'>0</b>","Combo <b id='iCombo'>x1</b>"]);
@@ -1088,9 +1126,7 @@ function buildInbox(host,g){
 }
 function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
-/* ============================================================
-   GAME 3 — EXCEL BEACH VOLLEYBALL (physics + quiz rally)
-   ============================================================ */
+/* ===== GAME 3 — EXCEL BEACH VOLLEYBALL ===== */
 function buildExcel(host,g){
   host.innerHTML=`<p class="game-intro">🏐 Rally on the beach! Answer each Excel question to <b>spike the ball back</b> over the net. Miss and the other team scores. First to win the rally!</p>`;
   const H=hud(["You <b id='eYou'>0</b>","Rival <b id='eRival'>0</b>","Rally <b id='eRally'>0</b>"]);
@@ -1115,13 +1151,10 @@ function buildExcel(host,g){
     const sky=ctx.createLinearGradient(0,0,0,Hh); sky.addColorStop(0,"#bdeaff"); sky.addColorStop(1,"#ffe9c2");
     ctx.fillStyle=sky; ctx.fillRect(0,0,W,Hh);
     ctx.fillStyle="#ffe3c4"; ctx.fillRect(0,Hh-30,W,30);
-    // net
     ctx.fillStyle="#0e2244"; ctx.fillRect(W/2-2,90,4,Hh-120);
     ctx.strokeStyle="#fff"; for(let y=92;y<Hh-30;y+=10){ ctx.strokeRect(W/2-12,y,24,8); }
-    // players
     ctx.font="34px serif"; ctx.textAlign="center";
     ctx.fillText("🏄",W*0.16,Hh-34); ctx.fillText("🤖",W*0.84,Hh-34);
-    // ball physics
     if(ball.fly){ ball.x+=ball.vx; ball.vy+=0.5; ball.y+=ball.vy;
       if(ball.y>Hh-44){ ball.y=Hh-44; ball.vy*=-0.5; if(Math.abs(ball.vy)<2){ ball.fly=false; } } }
     ctx.font="26px serif"; ctx.fillText("🏐",ball.x,ball.y);
@@ -1155,9 +1188,7 @@ function buildExcel(host,g){
   serve(true); ask();
 }
 
-/* ============================================================
-   GAME 4 — POWERPOINT SLIDE RUSH (timed assembly)
-   ============================================================ */
+/* ===== GAME 4 — POWERPOINT SLIDE RUSH ===== */
 function buildPpt(host,g){
   const rounds=[
     {slot:"Pick the strongest TITLE",opts:[{t:"Q3 Results: 18% Growth Across All Regions",ok:true},{t:"Stuff about sales",ok:false},{t:"Slide 1",ok:false}]},
@@ -1204,9 +1235,7 @@ function buildPpt(host,g){
   step();
 }
 
-/* ============================================================
-   GAME 5 — ONEDRIVE TREASURE HUNT (grid find/collect)
-   ============================================================ */
+/* ===== GAME 5 — ONEDRIVE TREASURE HUNT ===== */
 function buildOneDrive(host,g){
   host.innerHTML=`<p class="game-intro">🗂️ Dig the sand grid! Find and collect the <b>real files</b> 📄, grab 🐚 shells for bonus, but avoid 🗑️ duplicate junk. Find all files before strikes run out!</p>`;
   const H=hud(["Files <b id='oFiles'>0/6</b>","Shells <b id='oShells'>0</b>","Strikes <b id='oStrike'>3</b>"]);
@@ -1245,9 +1274,7 @@ function buildOneDrive(host,g){
   update();
 }
 
-/* ============================================================
-   GAME 6 — POWER AUTOMATE FLOW RACER (order the blocks)
-   ============================================================ */
+/* ===== GAME 6 — POWER AUTOMATE FLOW RACER ===== */
 function buildFlow(host,g){
   const puzzles=[
     {goal:"Auto-save email attachments to OneDrive",steps:["⚡ When new email arrives (Trigger)","🔍 Condition: has attachment?","💾 Save attachment to OneDrive","🔔 Notify me in Teams"]},
@@ -1273,7 +1300,6 @@ function buildFlow(host,g){
       block.addEventListener("dragover",e=>e.preventDefault());
       block.addEventListener("drop",e=>{ e.preventDefault(); const from=+e.dataTransfer.getData("text"),to=i;
         const m=order.splice(from,1)[0]; order.splice(to,0,m); Audio2.click(); render(); });
-      // tap controls (mobile)
       const up=el("button"); up.textContent="▲"; up.style.cssText="border:0;background:#eaf3ff;border-radius:8px;padding:2px 6px;cursor:pointer";
       up.onclick=()=>{ if(i>0){ [order[i-1],order[i]]=[order[i],order[i-1]]; Audio2.click(); render(); } };
       const dn=el("button"); dn.textContent="▼"; dn.style.cssText="border:0;background:#eaf3ff;border-radius:8px;padding:2px 6px;cursor:pointer";
@@ -1298,17 +1324,14 @@ function buildFlow(host,g){
   activeGame.cleanup=()=>{ over=true; clearInterval(timer); };
   render();
 }
-
 /* ============================================================
    GAMES 7–12
    ============================================================ */
 
-/* ============================================================
-   GAME 7 — TEAMS MEETING CHAOS (whack-a-mole reflex)
-   ============================================================ */
+/* ===== GAME 7 — TEAMS MEETING CHAOS ===== */
 function buildTeams(host,g){
-  host.innerHTML=`<p class="game-intro">💬 Meeting chaos! React fast: tap 🔊 to <b>mute</b> noisy mics, 💬 to answer chats, 📎 to share files, 📊 to launch polls. Ignore them too long and chaos rises!</p>`;
-  const H=hud(["Handled <b id='tScore'>0</b>","Combo <b id='tCombo'>x1</b>"]);
+  host.innerHTML=`<p class="game-intro">💬 Meeting chaos! React fast: tap 🔊 to <b>mute</b> noisy mics, 💬 to answer chats, 📎 to share files, 📊 to launch polls. Handle <b>25</b> to win — ignore them too long and chaos rises!</p>`;
+  const H=hud(["Handled <b id='tScore'>0</b>/25","Combo <b id='tCombo'>x1</b>"]);
   host.appendChild(H);
   const chaosWrap=el("div"); chaosWrap.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:10px";
   chaosWrap.innerHTML=`<span style="font-weight:800;font-size:13px">🌀 Chaos</span><div class="stress"><i id="tChaos"></i></div>`;
@@ -1318,6 +1341,7 @@ function buildTeams(host,g){
   const slots=[];
   for(let i=0;i<9;i++){ const s=el("button"); s.style.cssText="aspect-ratio:1.4;border:2px solid #e6eefc;border-radius:14px;background:#f3f9ff;font-size:30px;display:grid;place-items:center;box-shadow:var(--shadow);transition:transform .12s"; s.dataset.i=i; slots.push(s); board.appendChild(s); s.onclick=()=>hit(i); }
   const kinds=["🔊","💬","📎","📊"];
+  const GOAL=25;
   let active={}, score=0, combo=1, chaos=0, running=true, frame=0;
   function pop(){
     const free=slots.map((s,i)=>i).filter(i=>!active[i]);
@@ -1333,14 +1357,21 @@ function buildTeams(host,g){
     const r=slots[i].getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,{count:8});
     chaos=Math.max(0,chaos-3);
     clear(i); update();
+    if(score>=GOAL) return win();
   }
   function clear(i){ delete active[i]; slots[i].textContent=""; slots[i].style.transform="scale(1)"; slots[i].style.background="#f3f9ff"; }
+  function endGame(){
+    running=false; activeGame.stop();
+    gameOverScreen(host,g,score*10,"prod","In Teams, stay on top of chaos: mute background noise, use chat & @mentions, share files inline, and run quick polls. Copilot can recap meetings and list action items for you!");
+  }
+  function win(){ if(!running) return; running=false; activeGame.stop(); confetti();
+    gameOverScreen(host,g,score*10+60,"prod","You tamed the meeting! In Teams, mute background noise, use chat & @mentions, share files inline, and run quick polls. Copilot can recap meetings and list action items for you!"); }
   function loop(){
     if(!running) return; frame++;
     if(frame%Math.max(22,55-score)===0) pop();
     Object.keys(active).forEach(i=>{ active[i].life-=0.012; if(active[i].life<=0){ chaos+=10; combo=1; Audio2.bad(); clear(i); } });
     document.getElementById("tChaos").style.width=Math.min(100,chaos)+"%";
-    if(chaos>=100){ running=false; activeGame.stop(); return gameOverScreen(host,g,score*10,"prod","In Teams, stay on top of chaos: mute background noise, use chat & @mentions, share files inline, and run quick polls. Copilot can recap meetings and list action items for you!"); }
+    if(chaos>=100){ return endGame(); }
     update();
     activeGame.raf=requestAnimationFrame(loop);
   }
@@ -1349,9 +1380,7 @@ function buildTeams(host,g){
   activeGame.raf=requestAnimationFrame(loop);
 }
 
-/* ============================================================
-   GAME 8 — COPILOT MEMORY MATCH (flip cards)
-   ============================================================ */
+/* ===== GAME 8 — COPILOT MEMORY MATCH ===== */
 function buildMemory(host,g){
   host.innerHTML=`<p class="game-intro">🃏 Match the pairs! Flip cards to pair each Microsoft tool with its job. Fewer moves = higher score. Beat the clock for bonus XP!</p>`;
   const H=hud(["Moves <b id='mMoves'>0</b>","Pairs <b id='mPairs'>0/8</b>","⏱️ <b id='mTime'>0</b>s"]);
@@ -1389,9 +1418,7 @@ function buildMemory(host,g){
   activeGame.cleanup=()=>clearInterval(timer);
 }
 
-/* ============================================================
-   GAME 9 — SECURITY SURF DEFENSE (tower-defense lite)
-   ============================================================ */
+/* ===== GAME 9 — SECURITY SURF DEFENSE ===== */
 function buildSecurity(host,g){
   host.innerHTML=`<p class="game-intro">🛡️ Defend the resort! Threats surf in from the right. <b>Click a threat</b> to block it before it reaches the beach. Phishing 🎣, malware 🦠, bad links 🔗 — keep them all out!</p>`;
   const H=hud(["Blocked <b id='sScore'>0</b>","Wave <b id='sWave'>1</b>","Health <b id='sHp'>100</b>"]);
@@ -1413,7 +1440,6 @@ function buildSecurity(host,g){
     ctx.clearRect(0,0,W,Hh);
     const sky=ctx.createLinearGradient(0,0,0,Hh); sky.addColorStop(0,"#1f2a55"); sky.addColorStop(1,"#0a4bb5");
     ctx.fillStyle=sky; ctx.fillRect(0,0,W,Hh);
-    // shield zone
     ctx.fillStyle="rgba(57,214,232,.18)"; ctx.fillRect(0,0,70,Hh);
     ctx.font="30px serif"; ctx.textAlign="center"; ctx.fillText("🏖️",35,Hh/2);
     threats.forEach(t=>{ t.x-=t.spd*1.4; ctx.font="30px serif"; ctx.fillText(t.e,t.x,t.y);
@@ -1433,9 +1459,7 @@ function buildSecurity(host,g){
   activeGame.raf=requestAnimationFrame(loop);
 }
 
-/* ============================================================
-   GAME 10 — M365 SPEED QUIZ ARCADE (timed combo quiz)
-   ============================================================ */
+/* ===== GAME 10 — M365 SPEED QUIZ ARCADE ===== */
 function buildSpeed(host,g){
   const questions=[
     {q:"Quickest way to summarize a long Word doc?",opts:["Ask Copilot to summarize it","Read every page","Print it","Delete half"],a:0,why:"Copilot summarizes documents in seconds."},
@@ -1445,7 +1469,7 @@ function buildSpeed(host,g){
     {q:"Fastest Excel total of a column?",opts:["AutoSum (Alt+=)","Add by hand","Calculator","Guess"],a:0,why:"AutoSum totals instantly."},
     {q:"Share a file so others always see edits?",opts:["Share OneDrive/SharePoint link","Email a copy","Print it","Screenshot it"],a:0,why:"Cloud links keep everyone on the latest version."},
     {q:"Schedule a recurring report automatically?",opts:["Power Automate flow","Set a phone alarm","Do it manually","Forget it"],a:0,why:"Power Automate handles recurring work."},
-    {q:"Turn meeting notes into action items?",opts:["Copilot in Teams","Retype them","Ignore them","Print them"],a:0,why:"Copilot extracts decisions and actions automatically."}
+    {q:"Turn meeting notes into action items?",opts:["Copilot in Teams","Retype them","Ignore them","Print them"],a:0,why:"Copilot extracts decisions & actions automatically."}
   ];
   let qs=shuffle(questions), i=0, score=0, combo=0, time=30, timer=null, running=true;
   host.innerHTML=`<p class="game-intro">⚡ Speed round! Answer as many as you can in <b>30 seconds</b>. Build combos for multipliers — speed and accuracy both count!</p>`;
@@ -1478,11 +1502,9 @@ function buildSpeed(host,g){
   render();
 }
 
-/* ============================================================
-   GAME 11 — AI PROMPT LAB (build-a-prompt scoring)
-   ============================================================ */
+/* ===== GAME 11 — AI PROMPT LAB ===== */
 function buildLab(host,g){
-  host.innerHTML=`<p class="game-intro">🧪 Engineer the perfect prompt! Drag tokens into your prompt. A great prompt has a <b>Role</b>, <b>Task</b>, <b>Context</b> and <b>Format</b> — and no fluff. Watch your quality meter!</p>`;
+  host.innerHTML=`<p class="game-intro">🧪 Engineer the perfect prompt! Add tokens into your prompt. A great prompt has a <b>Role</b>, <b>Task</b>, <b>Context</b> and <b>Format</b> — and no fluff. Watch your quality meter!</p>`;
   const tokens=[
     {t:"Act as a project manager",cat:"role"},{t:"Act as a data analyst",cat:"role"},
     {t:"summarize this report",cat:"task"},{t:"draft an email",cat:"task"},
@@ -1539,9 +1561,7 @@ function buildLab(host,g){
   render();
 }
 
-/* ============================================================
-   GAME 12 — SUMMER DIGITAL BOSS BATTLE (final challenge)
-   ============================================================ */
+/* ===== GAME 12 — SUMMER DIGITAL BOSS BATTLE ===== */
 function buildBoss(host,g){
   host.innerHTML=`<p class="game-intro">🐲 The <b>Chaos Monster</b> blocks productivity! Use everything you've learned — answer skill challenges to <b>attack</b>. Wrong answers let it strike back. Defeat it to become a Hager Digital Champion!</p>`;
   const H=hud(["Boss HP <b id='bBoss'>100</b>","Your HP <b id='bYou'>100</b>","Hits <b id='bHits'>0</b>"]);
@@ -1597,8 +1617,6 @@ function buildBoss(host,g){
   activeGame.cleanup=()=>{ over=true; };
   render();
 }
-function bossWin(host,g){ /* replaced below with celebration */ }
-
 /* ============================================================
    META — ACHIEVEMENTS · RENDERERS · CUSTOMIZATION · DIPLOMA
    ============================================================ */
@@ -1639,13 +1657,11 @@ function renderTopbar(){
 
 /* ---------- RENDER: PROFILE / CUSTOMIZATION ---------- */
 function renderProfile(){
-  // avatar stage
   const av=CONFIG.avatars.find(a=>a.id===STATE.avatar)||CONFIG.avatars[0];
   const ac=CONFIG.accessories.find(a=>a.id===STATE.accessory);
   const stage=document.getElementById("avatarStage");
   stage.innerHTML=`<span id="avatarBig">${av.e}</span>${ac&&ac.e?`<span class="avatar-acc acc-hat">${ac.e}</span>`:""}`;
   document.getElementById("avatarBig").textContent=av.e;
-  // avatar options
   const row=document.getElementById("avatarRow"); row.innerHTML="";
   CONFIG.avatars.forEach(a=>{
     const locked=a.lockLvl&&STATE.level<a.lockLvl;
@@ -1654,7 +1670,6 @@ function renderProfile(){
     if(!locked) b.onclick=()=>{ STATE.avatar=a.id; saveState(); Audio2.click(); renderProfile(); renderHero(); };
     row.appendChild(b);
   });
-  // accessories
   const accRow=document.getElementById("accRow"); accRow.innerHTML="";
   CONFIG.accessories.forEach(a=>{
     const locked=a.lockLvl&&STATE.level<a.lockLvl;
@@ -1663,7 +1678,6 @@ function renderProfile(){
     if(!locked) b.onclick=()=>{ STATE.accessory=a.id; saveState(); Audio2.click(); renderProfile(); };
     accRow.appendChild(b);
   });
-  // themes
   const tRow=document.getElementById("themeRow"); tRow.innerHTML="";
   CONFIG.themes.forEach(t=>{
     const locked=t.lockLvl&&STATE.level<t.lockLvl;
@@ -1672,20 +1686,17 @@ function renderProfile(){
     if(!locked) s.onclick=()=>{ STATE.theme=t.id; saveState(); Audio2.click(); applyTheme(); renderProfile(); };
     tRow.appendChild(s);
   });
-  // stats
   document.getElementById("pStreak").textContent=STATE.streak;
   document.getElementById("pModules").textContent=completedCount()+"/"+GAMES.length;
   const mastery=completionPct();
   document.getElementById("pMastery").textContent=mastery+"%";
   document.getElementById("pMasteryBar").style.width=mastery+"%";
-  // badges
   const bs=document.getElementById("badgeStrip"); bs.innerHTML="";
   ACHIEVEMENTS.forEach(a=>{
     const earned=STATE.achievements.includes(a.id);
     const b=el("div","badge"+(earned?" earned":""),a.icon); b.title=a.name+" — "+a.desc;
     bs.appendChild(b);
   });
-  // xp types
   const xt=document.getElementById("xpTypes"); xt.innerHTML="";
   const maxV=Math.max(1,...Object.values(STATE.xpTypes));
   CONFIG.xpTypes.forEach(t=>{
@@ -1738,7 +1749,6 @@ function renderHub(){
 
 /* ---------- ANALYTICS ---------- */
 function drawAnalytics(){
-  // radar — skill strengths by category group
   const radar=document.getElementById("radar"), rc=radar.getContext("2d");
   const groups=[
     {label:"Prompt",ids:["runner","lab"]},
@@ -1757,7 +1767,6 @@ function drawAnalytics(){
   groups.forEach((g,i)=>{ const val=g.ids.reduce((s,id)=>s+((STATE.modules[id]&&STATE.modules[id].best)||0),0)/(g.ids.length*200);
     const r=R*Math.min(1,val); const a=Math.PI*2*i/n-Math.PI/2; const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r; i===0?rc.moveTo(x,y):rc.lineTo(x,y); });
   rc.closePath(); rc.fillStyle="rgba(255,98,0,.28)"; rc.fill(); rc.strokeStyle="#FF6200"; rc.lineWidth=2; rc.stroke();
-  // bars — best score per game
   const bars=document.getElementById("bars"), bc=bars.getContext("2d");
   bc.clearRect(0,0,bars.width,bars.height);
   const max=Math.max(100,...GAMES.map(g=>(STATE.modules[g.id]&&STATE.modules[g.id].best)||0));
@@ -1796,59 +1805,52 @@ function drawCert(){
   const cv=document.getElementById("certCanvas"); if(!cv) return;
   const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
   ctx.clearRect(0,0,W,H);
-  // background
   const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#ffffff"); bg.addColorStop(1,"#f3f9ff");
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
-  // outer golden border
+  // borders
   ctx.strokeStyle="#e0a106"; ctx.lineWidth=10; ctx.strokeRect(24,24,W-48,H-48);
   ctx.strokeStyle="#003087"; ctx.lineWidth=3; ctx.strokeRect(40,40,W-80,H-80);
-  // corner suns
-  ["⛱️","🌴","🏆","🐚"].forEach((e,i)=>{ ctx.font="34px serif"; ctx.textAlign="center";
-    const x=i%2===0?78:W-78, y=i<2?86:H-66; ctx.fillText(e,x,y); });
-  // header
+  // corner emblems (kept clear of footer)
+  ["⛱️","🌴","🏆","🐚"].forEach((e,i)=>{ ctx.font="32px serif"; ctx.textAlign="center";
+    const x=i%2===0?80:W-80, y=i<2?92:H-72; ctx.fillText(e,x,y); });
   ctx.textAlign="center";
   ctx.fillStyle="#003087"; ctx.font="900 30px 'Segoe UI',sans-serif";
-  ctx.fillText("HAGER SUMMER FESTIVAL", W/2, 120);
+  ctx.fillText("HAGER SUMMER FESTIVAL", W/2, 106);
   ctx.fillStyle="#FF6200"; ctx.font="700 20px 'Segoe UI',sans-serif";
-  ctx.fillText("Certificate of Achievement", W/2, 156);
-  // sun divider
-  ctx.font="40px serif"; ctx.fillText("☀️", W/2, 210);
+  ctx.fillText("Certificate of Achievement", W/2, 140);
+  ctx.font="38px serif"; ctx.fillText("☀️", W/2, 186);
   ctx.fillStyle="#33507e"; ctx.font="16px 'Segoe UI',sans-serif";
-  ctx.fillText("This certifies that", W/2, 252);
-  // name
+  ctx.fillText("This certifies that", W/2, 224);
   const name=(STATE.diplomaName||"Champion").trim()||"Champion";
   ctx.fillStyle="#003087"; ctx.font="800 40px 'Segoe UI',sans-serif";
-  ctx.fillText(name, W/2, 312);
-  ctx.strokeStyle="#e0a106"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(W/2-220,328); ctx.lineTo(W/2+220,328); ctx.stroke();
-  // body
+  ctx.fillText(name, W/2, 282);
+  ctx.strokeStyle="#e0a106"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(W/2-220,298); ctx.lineTo(W/2+220,298); ctx.stroke();
   ctx.fillStyle="#33507e"; ctx.font="16px 'Segoe UI',sans-serif";
-  ctx.fillText("has mastered Microsoft 365 & Copilot through play,", W/2, 368);
-  ctx.fillText(`completing ${completedCount()} of ${GAMES.length} festival booths and earning the rank of`, W/2, 394);
-  // title
+  ctx.fillText("has mastered Microsoft 365 & Copilot through play,", W/2, 336);
+  ctx.fillText(`completing ${completedCount()} of ${GAMES.length} festival booths and earning the rank of`, W/2, 362);
   const info=levelInfo();
-  ctx.fillStyle="#FF6200"; ctx.font="900 30px 'Segoe UI',sans-serif";
-  ctx.fillText(info.icon+" "+info.title, W/2, 444);
-  // stats row
+  ctx.fillStyle="#FF6200"; ctx.font="900 28px 'Segoe UI',sans-serif";
+  ctx.fillText(info.icon+" "+info.title, W/2, 408);
   ctx.fillStyle="#003087"; ctx.font="700 16px 'Segoe UI',sans-serif";
-  ctx.fillText(`⚡ ${STATE.xp} XP    🏅 Level ${STATE.level}    🐚 ${STATE.collectibles} Shells    🏆 ${STATE.achievements.length} Badges`, W/2, 492);
+  ctx.fillText(`⚡ ${STATE.xp} XP    🏅 Level ${STATE.level}    🐚 ${STATE.collectibles} Shells    🏆 ${STATE.achievements.length} Badges`, W/2, 452);
   // champion seal
-  ctx.beginPath(); ctx.arc(W/2,556,46,0,Math.PI*2);
-  const seal=ctx.createRadialGradient(W/2,556,4,W/2,556,46); seal.addColorStop(0,"#ffd23f"); seal.addColorStop(1,"#e0a106");
+  ctx.beginPath(); ctx.arc(W/2,512,40,0,Math.PI*2);
+  const seal=ctx.createRadialGradient(W/2,512,4,W/2,512,40); seal.addColorStop(0,"#ffd23f"); seal.addColorStop(1,"#e0a106");
   ctx.fillStyle=seal; ctx.fill(); ctx.strokeStyle="#003087"; ctx.lineWidth=3; ctx.stroke();
-  ctx.fillStyle="#003087"; ctx.font="900 12px 'Segoe UI',sans-serif"; ctx.fillText("HAGER", W/2, 552); ctx.fillText("CHAMPION", W/2, 568);
-  // date + signature
-  ctx.fillStyle="#33507e"; ctx.font="14px 'Segoe UI',sans-serif"; ctx.textAlign="left";
+  ctx.fillStyle="#003087"; ctx.font="900 12px 'Segoe UI',sans-serif"; ctx.fillText("HAGER", W/2, 508); ctx.fillText("CHAMPION", W/2, 524);
+  // footer: date (left) + signature (right) — kept inside the inner border (y<620)
   const d=new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
-  ctx.fillText("Date: "+d, 110, 624);
+  ctx.textAlign="left"; ctx.fillStyle="#0e2244"; ctx.font="600 16px 'Segoe UI',sans-serif";
+  ctx.fillText("Awarded on "+d, 96, 600);
+  ctx.strokeStyle="#9bb2d6"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(96,610); ctx.lineTo(330,610); ctx.stroke();
   ctx.textAlign="right"; ctx.fillStyle="#003087"; ctx.font="italic 700 18px 'Segoe UI',sans-serif";
-  ctx.fillText("Sunny ☀️", W-110, 618);
-  ctx.strokeStyle="#33507e"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(W-230,628); ctx.lineTo(W-90,628); ctx.stroke();
-  ctx.fillStyle="#33507e"; ctx.font="12px 'Segoe UI',sans-serif"; ctx.textAlign="right"; ctx.fillText("Festival Guide", W-110, 644);
+  ctx.fillText("Sunny ☀️", W-96, 592);
+  ctx.strokeStyle="#9bb2d6"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(W-300,602); ctx.lineTo(W-96,602); ctx.stroke();
+  ctx.fillStyle="#33507e"; ctx.font="12px 'Segoe UI',sans-serif"; ctx.fillText("Festival Guide", W-96, 616);
 }
 
 /* ---------- ENDGAME CELEBRATION ---------- */
 function bossWin(host,g){
-  // epic celebration when boss is defeated
   fireworks(); confetti();
   Audio2.levelUp(); setTimeout(()=>Audio2.levelUp(),500);
   const xp=300;
@@ -1864,13 +1866,12 @@ function bossWin(host,g){
     </div></div>`;
   finishModule(g.id,400,xp,"cop");
   toast("🏆","Hager Digital Champion!","You defeated the Chaos Monster!","ach");
-  // sunset transition flash
   const flash=el("div"); flash.style.cssText="position:fixed;inset:0;z-index:130;pointer-events:none;background:linear-gradient(180deg,#ff620044,#ff5e7e22);opacity:0;transition:opacity 1s";
   document.body.appendChild(flash); requestAnimationFrame(()=>flash.style.opacity="1");
   setTimeout(()=>{ flash.style.opacity="0"; setTimeout(()=>flash.remove(),1000); },1400);
   let burstN=0; const cv2=setInterval(()=>{ confetti(); if(++burstN>3) clearInterval(cv2); },700);
   host.querySelector("#goCert").onclick=()=>{ closeModal(); document.getElementById("diplomaCard").scrollIntoView({behavior:"smooth"}); };
-  host.querySelector("#goClose").onclick=()=>closeModal();
+  host.querySelector("#goClose").onclick=()=>{ saveState(); closeModal(); };
 }
 
 /* ============================================================
@@ -1910,37 +1911,28 @@ function dailyChallenge(){
   document.getElementById("dailyTxt").textContent=days[idx];
 }
 function boot(){
-  // mascot
   document.getElementById("mascot").innerHTML=mascotSVG();
-  // canvases
   [bgCanvas,fxCanvas].forEach(sizeCanvas);
   addEventListener("resize",()=>{ [bgCanvas,fxCanvas].forEach(sizeCanvas); initBg(); });
   initBg(); requestAnimationFrame(bgLoop); requestAnimationFrame(fxLoop);
-  // streak update
   const today=new Date().toDateString();
   if(STATE.lastDay!==today){
     const y=new Date(Date.now()-864e5).toDateString();
     STATE.streak=STATE.lastDay===y?STATE.streak+1:1;
     STATE.lastDay=today; saveState();
   }
-  // hero content
   document.getElementById("heroQuote").textContent=CONFIG.quotes[Math.floor(Math.random()*CONFIG.quotes.length)];
   sunnySay(SUNNY_LINES[0]);
   let sl=0; setInterval(()=>{ sl=(sl+1)%SUNNY_LINES.length; sunnySay(SUNNY_LINES[sl]); },7000);
-  // renders
   renderTopbar(); renderProfile(); renderHero(); renderHub(); drawAnalytics(); renderCert(); applyTheme();
   dailyChallenge();
-  // hero buttons
   document.getElementById("startBtn").onclick=e=>{ ripple(e); Audio2.init(); Audio2.click(); document.querySelector(".hub").scrollIntoView({behavior:"smooth"}); sunnySay("Pick any booth to begin! 🎮"); };
   document.getElementById("dailyBtn").onclick=e=>{ ripple(e); Audio2.click(); launch(GAMES[Math.floor(Math.random()*GAMES.length)].id); };
-  // header buttons
   document.getElementById("achBtn").onclick=()=>{ Audio2.click(); openAch(); };
   document.getElementById("avatarBtn").onclick=()=>{ Audio2.click(); document.querySelector(".profile").scrollIntoView({behavior:"smooth"}); };
-  // modal close
   document.getElementById("modalClose").onclick=closeModal;
   document.getElementById("modalBg").onclick=e=>{ if(e.target.id==="modalBg") closeModal(); };
   addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.getElementById("modalBg").classList.contains("open")) closeModal(); });
-  // diploma name input
   const nameI=document.getElementById("nameInput");
   if(nameI){ nameI.oninput=()=>{ STATE.diplomaName=nameI.value; saveState(); drawCert(); renderHero(); }; }
   document.getElementById("certDownload").onclick=()=>{
@@ -1952,11 +1944,8 @@ function boot(){
     const cv=document.getElementById("certCanvas"); const url=cv.toDataURL("image/png");
     const w=window.open(""); if(w){ w.document.write(`<img src="${url}" style="width:100%" onload="window.print()">`); w.document.close(); }
   };
-  // header shrink on scroll
   addEventListener("scroll",()=>{ document.getElementById("topbar").classList.toggle("shrink",scrollY>40); });
-  // ripple on all .btn
   document.querySelectorAll(".btn").forEach(b=>b.addEventListener("click",ripple));
-  // settings dropdown + switches
   wireSettings();
   checkAchievements();
 }
